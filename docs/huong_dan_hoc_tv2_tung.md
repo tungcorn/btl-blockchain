@@ -68,8 +68,9 @@ Mở sẵn đúng **4 tab** trong editor; toàn bộ các đoạn của bạn đ
 | Từ khóa trong `.docx` | Mở tới hàm / dòng | Nội dung phải chỉ và giải thích được trên code |
 | :--- | :--- | :--- |
 | Dự án Orbit (`Bảng 3.7`) | `handleClaim()` (`L373`) | Mô phỏng JS: chỉ cho rút khi `Successful`, đúng `creator` và `!appState.claimed`; sau rút số dư quỹ về 0 nhưng `pledgedEth` và `contributions` giữ nguyên. |
-| Đọc RPC & khóa nút UI (`Mục 3.4.2`) | `refreshOnChainState()` (`L1235`) | Đọc song song bằng `eth_call` (miễn phí gas), đối chiếu `sessionVersion` chống race condition khi đổi ví; nút bị khóa chỉ là UX, Solidity mới là lớp kiểm tra cuối. |
-| Vòng đời 5 bước MetaMask | `submitWeb3Transaction()` (`L1322`) & `web3Claim()` (`L1407`) | Khóa nút (`txPending`) $\rightarrow$ kiểm tra lại `chainId` $\rightarrow$ ký (`tx.hash`) $\rightarrow$ chờ `await tx.wait()` (`receipt.blockNumber`) $\rightarrow$ giải mã lỗi (`4001` hoặc 4-byte selector) $\rightarrow$ làm mới số liệu trong `finally`. |
+| Kết nối ví & giải mã lỗi (`Mục 2.4`) | `web3DecodeError()` (`L1015`), `handleWeb3AccountsChanged()` (`L1093`), `connectMetaMask()` (`L1144`) | Chặn ngoài 3 mạng test (`11155111`, `31337`, `1337`); xin quyền ví, kiểm tra `goal()`, tự cập nhật signer khi đổi ví và đổi mã `4001`/4-byte selector sang tiếng Việt. |
+| Đọc RPC & khóa nút UI (`Mục 3.4.2`) | `refreshOnChainState()` (`L1268`) | Đọc song song bằng `eth_call` (miễn phí gas), đối chiếu `sessionVersion` chống race condition khi đổi ví; nút bị khóa chỉ là UX, Solidity mới là lớp kiểm tra cuối. |
+| Vòng đời 5 bước MetaMask | `submitWeb3Transaction()` (`L1355`) & `web3Claim()` (`L1440`) | Khóa nút (`txPending`) $\rightarrow$ kiểm tra lại `chainId` $\rightarrow$ ký (`tx.hash`) $\rightarrow$ chờ `await tx.wait()` (`receipt.blockNumber`) $\rightarrow$ giải mã lỗi (`4001` hoặc 4-byte selector) $\rightarrow$ làm mới số liệu trong `finally`. |
 
 ---
 

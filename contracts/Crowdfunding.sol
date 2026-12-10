@@ -11,18 +11,18 @@ contract Crowdfunding {
     // =============================================================
     //                         MÃ LỖI (ERRORS)
     // =============================================================
-    error Unauthorized();
-    error CampaignActive();
-    error CampaignEnded();
-    error GoalNotReached();
-    error GoalAlreadyReached();
-    error GoalCannotBeZero();
-    error InvalidDuration();
-    error ZeroPledge();
-    error AlreadyClaimed();
-    error NothingToRefund();
-    error TransferFailed();
-    error ReentrancyGuardTriggered();
+    error Unauthorized();             // Không phải chủ dự án (onlyCreator chặn claim / sweep)
+    error CampaignActive();           // Chiến dịch chưa hết hạn -> chặn claim / refund
+    error CampaignEnded();            // Chiến dịch đã hết hạn -> chặn pledge / unpledge
+    error GoalNotReached();           // Hết hạn nhưng chưa đủ goal -> chặn claim
+    error GoalAlreadyReached();       // Hết hạn và đã đủ goal -> chặn refund
+    error GoalCannotBeZero();         // Mục tiêu khởi tạo bằng 0 -> constructor từ chối
+    error InvalidDuration();          // Thời lượng bằng 0 hoặc > 365 ngày -> constructor từ chối
+    error ZeroPledge();               // Đóng góp 0 ETH -> chặn pledge / receive
+    error AlreadyClaimed();           // Chủ dự án đã giải ngân trước đó -> chặn claim lần 2
+    error NothingToRefund();          // Không có số dư hợp lệ để rút/hoàn/quét
+    error TransferFailed();           // Lệnh .call chuyển ETH thất bại -> revert & rollback toàn bộ
+    error ReentrancyGuardTriggered(); // Phát hiện gọi lại lồng nhau qua nonReentrant
 
     // =============================================================
     //                         SỰ KIỆN (EVENTS)

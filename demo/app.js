@@ -897,6 +897,7 @@ const WEB3 = {
   _listenersAttached: false
 };
 
+// Chỉ cấp phép 3 mạng test/cục bộ (chặn Ethereum Mainnet để tránh gửi nhầm ETH thật)
 const WEB3_DEMO_CHAIN_IDS = new Set([11155111, 31337, 1337]);
 
 function assertDemoChain(chainId) {
@@ -1003,13 +1004,21 @@ function getCustomErrorMap() {
   return _errorMap || {};
 }
 
+/**
+ * Giải mã lỗi Web3 sang thông báo tiếng Việt dễ hiểu (TV2 - Web3).
+ *
+ * Thứ tự nhận diện:
+ *   1. Người dùng bấm Từ chối / Hủy ký trên MetaMask (code 4001 hoặc ACTION_REJECTED).
+ *   2. Hợp đồng Solidity revert với Custom Error -> cắt 4 byte đầu (0x + 8 hex) tra trong getCustomErrorMap().
+ *   3. Lỗi RPC / mạng khác -> lấy reason hoặc message mặc định.
+ */
 function web3DecodeError(err) {
   if (err?.code === 4001 || err?.code === 'ACTION_REJECTED' || err?.info?.error?.code === 4001) {
     return 'Bạn đã hủy yêu cầu ký giao dịch trên MetaMask.';
   }
   const raw = err?.data ?? err?.error?.data ?? err?.info?.error?.data ?? '';
   if (typeof raw === 'string' && raw.startsWith('0x') && raw.length >= 10) {
-    const vi = getCustomErrorMap()[raw.slice(0, 10).toLowerCase()];
+    const vi = getCustomErrorMap()[raw.slice(0, 10).toLowerCase()]; // 4-byte selector = 10 ký tự gồm '0x'
     if (vi) return vi;
   }
   return err?.reason || err?.shortMessage || err?.message || 'Lỗi không xác định.';
@@ -1073,8 +1082,16 @@ function createWeb3Provider() {
   return new ethers.BrowserProvider(window.ethereum, undefined, { cacheTimeout: -1 });
 }
 
+/**
+ * Xử lý khi người dùng chuyển tài khoản (hoặc ngắt kết nối) ngay trên ví MetaMask (TV2 - Web3).
+ *
+ * Nguyên lý:
+ *   - Tăng `sessionVersion` ngay lập tức để hủy các lệnh RPC cũ đang chờ.
+ *   - Khởi tạo lại `provider`, `signer` và `Contract` gắn với ví mới, rồi đọc lại trạng thái on-chain
+ *     (ví dụ cập nhật lại quyền bật/tắt nút Giải ngân theo ví mới).
+ */
 async function handleWeb3AccountsChanged(accounts) {
-  const version = ++WEB3.sessionVersion;
+  const version = ++WEB3.sessionVersion;                    // vô hiệu hóa mọi request cũ chưa trả về
   WEB3.connected = false;
   WEB3.address = null;
   WEB3.signer = null;
@@ -1082,6 +1099,7 @@ async function handleWeb3AccountsChanged(accounts) {
   web3SetButtonsDisabled(true);
   clearWeb3Stats();
   if (!accounts?.length) {
+    // Trường hợp người dùng khóa ví hoặc ngắt kết nối toàn bộ tài khoản
     setText('web3NetworkBadge', 'Chưa kết nối');
     document.getElementById('web3NetworkBadge').removeAttribute('style');
     if (document.body.dataset.mode === 'web3') setText('networkLabel', 'Chưa kết nối ví');
@@ -1091,6 +1109,7 @@ async function handleWeb3AccountsChanged(accounts) {
   }
   setText('web3Status', 'Đang cập nhật signer cho tài khoản mới…');
   try {
+    // --- Gắn lại provider -> kiểm tra đúng chain -> lấy signer và Contract mới ---
     const provider = createWeb3Provider();
     const chainId = Number((await provider.getNetwork()).chainId);
     assertDemoChain(chainId);
@@ -1113,7 +1132,17 @@ async function handleWeb3AccountsChanged(accounts) {
   }
 }
 
+/**
+ * Kết nối ví MetaMask tới địa chỉ hợp đồng Crowdfunding trên mạng được cấp phép (TV2 - Web3).
+ *
+ * Luồng thực thi 4 bước:
+ *   1. Kiểm tra thư viện Ethers.js, tiện ích MetaMask và định dạng địa chỉ 0x (40 ký tự hex).
+ *   2. Xin quyền truy cập tài khoản (`eth_requestAccounts`) và kiểm tra chainId (tự chuyển về Sepolia nếu sai mạng).
+ *   3. Tạo `signer` + `Contract` rồi gọi thử `contract.goal()` (lưu ý: chỉ kiểm tra có ABI cơ bản, không xác minh bytecode).
+ *   4. Gắn listener `accountsChanged` / `chainChanged` một lần duy nhất và đọc trạng thái on-chain ban đầu.
+ */
 async function connectMetaMask() {
+  // --- Bước 1: Kiểm tra điều kiện đầu vào trên trình duyệt ---
   if (typeof ethers === 'undefined') {
     notify('error', 'Ethers.js chưa tải được. Kiểm tra demo/vendor hoặc chạy npm run demo:assets sau npm ci.');
     return;
@@ -1129,7 +1158,7 @@ async function connectMetaMask() {
     return;
   }
 
-  if (WEB3.txPending) return;
+  if (WEB3.txPending) return;                               // đang có giao dịch chờ ký -> không reset phiên kết nối
   const version = ++WEB3.sessionVersion;
   try {
     WEB3.connected = false;
@@ -1142,6 +1171,8 @@ async function connectMetaMask() {
     setText('web3NetworkBadge', 'Chưa kết nối');
     document.getElementById('web3NetworkBadge').removeAttribute('style');
     setText('web3Status', 'Đang kết nối MetaMask…');
+
+    // --- Bước 2: Kết nối ví & ép về mạng demo hợp lệ ---
     let provider = createWeb3Provider();
     await provider.send('eth_requestAccounts', []);
     let chainId = Number((await provider.getNetwork()).chainId);
@@ -1150,20 +1181,22 @@ async function connectMetaMask() {
       try {
         await window.ethereum.request({
           method: 'wallet_switchEthereumChain',
-          params: [{ chainId: '0xaa36a7' }]
+          params: [{ chainId: '0xaa36a7' }]                 // 0xaa36a7 = 11155111 (Sepolia Testnet)
         });
       } catch (switchErr) {
         throw new Error('Chưa chuyển sang mạng demo. Chọn Sepolia hoặc local trong MetaMask rồi kết nối lại; các thao tác vẫn bị khóa.');
       }
-      // Provider mới tránh giữ network/cache cũ sau khi ví đổi chain.
+      // Tạo Provider mới để tránh giữ lại thông tin mạng/cache cũ sau khi ví vừa đổi chain.
       provider = createWeb3Provider();
       chainId = Number((await provider.getNetwork()).chainId);
     }
     assertDemoChain(chainId);
+
+    // --- Bước 3: Khởi tạo Signer, Contract và kiểm tra giao tiếp cơ bản ---
     const signer = await provider.getSigner();
     const walletAddress = await signer.getAddress();
     const contract = new ethers.Contract(address, CROWDFUNDING_ABI, signer);
-    // Kiểm tra địa chỉ đích trả được goal(); đây không phải xác minh bytecode.
+    // Kiểm tra địa chỉ đích trả được goal(); đây chỉ là kiểm tra cơ bản, không xác minh bytecode.
     await contract.goal();
     if (version !== WEB3.sessionVersion) return;
     WEB3.provider = provider;
@@ -1173,12 +1206,12 @@ async function connectMetaMask() {
     WEB3.contractAddress = address;
     WEB3.contract = contract;
 
-    // Đăng ký lắng nghe sự kiện đổi ví / đổi chain một lần duy nhất
+    // --- Bước 4: Đăng ký sự kiện đổi ví / đổi mạng một lần duy nhất ---
     if (window.ethereum.on && !WEB3._listenersAttached) {
       WEB3._listenersAttached = true;
       window.ethereum.on('accountsChanged', handleWeb3AccountsChanged);
       window.ethereum.on('chainChanged', () => {
-        window.location.reload();
+        window.location.reload();                           // đổi mạng thì tải lại trang để reset toàn bộ state an toàn
       });
     }
 
