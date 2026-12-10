@@ -83,6 +83,7 @@ contract Crowdfunding {
     //                         MODIFIERS
     // =============================================================
     modifier onlyCreator() {
+        // Chặn ngay mọi địa chỉ khác chủ dự án trước khi tốn gas chạy kiểm tra điều kiện
         if (msg.sender != creator) revert Unauthorized();
         _;
     }
@@ -111,20 +112,30 @@ contract Crowdfunding {
      * @param _creator Address of the project creator / beneficiary
      * @param _goal Target amount of funds in wei
      * @param _durationSeconds Duration of campaign in seconds
+     *
+     * Khởi tạo chiến dịch gọi vốn mới (TV2 - Ngô Quang Tùng).
+     *
+     * Đặc trưng thiết kế:
+     *   - Tham số cấu hình (creator, goal, startAt, endAt) dùng `immutable`:
+     *     nhúng thẳng vào bytecode, không tốn slot storage mỗi lần đọc.
+     *   - Chấp nhận _creator == address(0) để tự lấy msg.sender khi deploy trực tiếp;
+     *     còn khi gọi qua Factory thì Factory truyền msg.sender của người tạo vào.
      */
     constructor(
         address _creator,
         uint256 _goal,
         uint64 _durationSeconds
     ) {
-        if (_goal == 0) revert GoalCannotBeZero();
-        if (_durationSeconds == 0 || _durationSeconds > 365 days) revert InvalidDuration();
+        // --- Bước 1: Kiểm tra tham số đầu vào hợp lệ ---
+        if (_goal == 0) revert GoalCannotBeZero();                                       // mục tiêu tối thiểu > 0 wei
+        if (_durationSeconds == 0 || _durationSeconds > 365 days) revert InvalidDuration(); // thời lượng trong [1s, 365 ngày]
 
-        creator = _creator == address(0) ? msg.sender : _creator;
+        // --- Bước 2: Gán các biến bất biến & mở khóa tái nhập ---
+        creator = _creator == address(0) ? msg.sender : _creator; // tránh nhầm Factory thành chủ dự án
         goal = _goal;
-        startAt = uint64(block.timestamp);
-        endAt = startAt + _durationSeconds;
-        _reentrancyStatus = 1;
+        startAt = uint64(block.timestamp);                        // mốc bắt đầu theo timestamp khối hiện tại
+        endAt = startAt + _durationSeconds;                       // mốc hết hạn cố định (uint64 tránh tràn 2106)
+        _reentrancyStatus = 1;                                    // 1 = Mở khóa, 2 = Đang khóa
 
         emit Launch(creator, _goal, startAt, endAt);
     }
@@ -189,19 +200,34 @@ contract Crowdfunding {
      *      may exceed `pledged` when forced ETH is present — indexers beware.
      *      In a FAILED campaign the excess cannot go through here; the creator
      *      must use sweepExcessEther().
+     *
+     * Giải ngân quỹ cho chủ dự án khi chiến dịch thành công (TV2 - Ngô Quang Tùng).
+     *
+     * Nguyên lý:
+     *   Đủ vốn (`pledged >= goal`) CHƯA đủ để rút. Hợp đồng buộc phải qua cả 4 chốt chặn:
+     *   (1) Đúng creator (`onlyCreator`), (2) Hết hạn (`block.timestamp >= endAt`),
+     *   (3) Đủ mục tiêu (`pledged >= goal`), và (4) Chưa rút trước đó (`!claimed`).
+     *
+     * Lưu ý bảo vệ:
+     *   - Không xóa `pledged` và `pledgedAmount` về 0: giữ lại làm sổ sách lịch sử đối chiếu
+     *     (backer vẫn không thể gọi refund() vì `claimed = true` đã khóa state ở Claimed).
+     *   - Chuyển toàn bộ `address(this).balance` (gồm cả góp vượt goal hoặc forced ETH).
      */
     function claim() external onlyCreator nonReentrant {
-        if (block.timestamp < endAt) revert CampaignActive();
-        if (pledged < goal) revert GoalNotReached();
-        if (claimed) revert AlreadyClaimed();
+        // --- Giai đoạn 1 (Checks): Đủ 3 điều kiện mới cho giải ngân (sau onlyCreator) ---
+        if (block.timestamp < endAt) revert CampaignActive(); // chưa hết hạn -> vẫn Active (kể cả đã đủ goal)
+        if (pledged < goal) revert GoalNotReached();          // thiếu dù chỉ 1 wei -> không được claim
+        if (claimed) revert AlreadyClaimed();                 // chặn rút lặp lần thứ hai
 
-        claimed = true;
-        uint256 balanceToClaim = address(this).balance;
+        // --- Giai đoạn 2 (Effects): Chốt trạng thái TRƯỚC khi chuyển tiền (CEI) ---
+        claimed = true;                                       // khóa state() sang Claimed, chặn luôn refund()
+        uint256 balanceToClaim = address(this).balance;       // lấy số dư thực tế (có thể >= pledged nếu vượt/forced ETH)
 
-        emit Claim(creator, balanceToClaim);
+        emit Claim(creator, balanceToClaim);                  // ghi log lịch sử; chưa phải chuyển tiền xong nếu call sau lỗi
 
+        // --- Giai đoạn 3 (Interactions): Chuyển ETH; lỗi thì revert hoàn tác toàn bộ ---
         (bool success, ) = payable(creator).call{value: balanceToClaim}("");
-        if (!success) revert TransferFailed();
+        if (!success) revert TransferFailed();                // tự động rollback `claimed` về false để creator retry sau
     }
 
     /**
@@ -253,11 +279,20 @@ contract Crowdfunding {
 
     /**
      * @notice Returns the current computed status of the campaign
+     *
+     * Tính động trạng thái chiến dịch (TV2 - Ngô Quang Tùng).
+     *
+     * Nguyên lý:
+     *   Storage KHÔNG tự cập nhật khi đồng hồ chạm `endAt` (EVM bị động theo giao dịch).
+     *   Hàm `view` này tính trạng thái tức thời theo thứ tự ưu tiên:
+     *     1. Đã giải ngân (`claimed == true`)         -> Claimed (3)
+     *     2. Còn trong hạn (`block.timestamp < endAt`) -> Active (0)  [kể cả đã đủ goal!]
+     *     3. Đã hết hạn: đủ goal -> Successful (1), thiếu goal -> Failed (2)
      */
     function state() external view returns (CampaignState) {
-        if (claimed) return CampaignState.Claimed;
+        if (claimed) return CampaignState.Claimed;            // ưu tiên 1: đã claim thì khóa vĩnh viễn ở Claimed
         if (block.timestamp < endAt) {
-            return CampaignState.Active;
+            return CampaignState.Active;                      // ưu tiên 2: còn hạn vẫn Active để backer còn unpledge
         } else {
             return pledged >= goal ? CampaignState.Successful : CampaignState.Failed;
         }
@@ -267,7 +302,7 @@ contract Crowdfunding {
      * @notice Returns remaining time in seconds (0 if ended)
      */
     function timeLeft() external view returns (uint256) {
-        if (block.timestamp >= endAt) return 0;
+        if (block.timestamp >= endAt) return 0;               // tránh tràn số âm (underflow) khi đã qua hạn
         return endAt - block.timestamp;
     }
 
@@ -276,7 +311,7 @@ contract Crowdfunding {
      */
     function progressBasisPoints() external view returns (uint256) {
         if (goal == 0) return 0;
-        return (pledged * 10000) / goal;
+        return (pledged * 10000) / goal;                      // dùng phần vạn (basis points) vì EVM không có số thực
     }
 
     // =============================================================

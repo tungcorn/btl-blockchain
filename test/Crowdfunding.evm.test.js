@@ -30,7 +30,9 @@ async function deployCampaign(goalEth = "10", durationSec = 7n * DAY) {
 describe("Crowdfunding.sol — Layer 2 (EVM thật trên Hardhat Network)", function () {
 
   // ============================================================
-  // 1. KHỞI TẠO & VALIDATION CONSTRUCTOR
+  // 1. KHỞI TẠO & VALIDATION CONSTRUCTOR — [TV2: Ngô Quang Tùng]
+  //    Kiểm chứng: tham số đầu vào (goal > 0, 1s..365d) và quy tắc
+  //    creator = msg.sender khi truyền địa chỉ 0.
   // ============================================================
   describe("1. Khởi tạo & Validation constructor", function () {
     it("Khởi tạo đúng creator/goal/endAt, trạng thái Active, timeLeft đúng", async function () {
@@ -38,14 +40,14 @@ describe("Crowdfunding.sol — Layer 2 (EVM thật trên Hardhat Network)", func
       expect(await campaign.creator()).to.equal(creator.address);
       expect(await campaign.goal()).to.equal(ethers.parseEther("10"));
       expect((await campaign.endAt()) - (await campaign.startAt())).to.equal(7n * DAY);
-      expect(await campaign.state()).to.equal(0n); // Active
+      expect(await campaign.state()).to.equal(0n); // 0 = Active
       expect(await campaign.timeLeft()).to.be.greaterThan(6n * DAY);
     });
 
     it("Revert GoalCannotBeZero khi goal = 0", async function () {
       const Factory = await ethers.getContractFactory("Crowdfunding");
       await expect(Factory.deploy(ethers.ZeroAddress, 0n, DAY))
-        .to.be.revertedWithCustomError(Factory, "GoalCannotBeZero");
+        .to.be.revertedWithCustomError(Factory, "GoalCannotBeZero"); // chặn mục tiêu bằng 0 ngay lúc deploy
     });
 
     it("Revert InvalidDuration khi duration = 0", async function () {
@@ -56,14 +58,14 @@ describe("Crowdfunding.sol — Layer 2 (EVM thật trên Hardhat Network)", func
 
     it("Revert InvalidDuration khi duration > 365 days", async function () {
       const Factory = await ethers.getContractFactory("Crowdfunding");
-      await expect(Factory.deploy(ethers.ZeroAddress, ONE, 365n * DAY + 1n))
+      await expect(Factory.deploy(ethers.ZeroAddress, ONE, 365n * DAY + 1n)) // vượt quá 1 giây cũng bị chặn
         .to.be.revertedWithCustomError(Factory, "InvalidDuration");
     });
 
     it("creator mặc định = msg.sender khi truyền địa chỉ 0", async function () {
       const [, alice] = await ethers.getSigners();
       const Factory = await ethers.getContractFactory("Crowdfunding");
-      const c = await Factory.connect(alice).deploy(ethers.ZeroAddress, ONE, DAY);
+      const c = await Factory.connect(alice).deploy(ethers.ZeroAddress, ONE, DAY); // _creator = address(0) -> tự lấy alice
       await c.waitForDeployment();
       expect(await c.creator()).to.equal(alice.address);
     });
@@ -161,27 +163,34 @@ describe("Crowdfunding.sol — Layer 2 (EVM thật trên Hardhat Network)", func
   });
 
   // ============================================================
-  // 3. VÒNG ĐỜI THÀNH CÔNG (claim)
+  // 3. VÒNG ĐỜI THÀNH CÔNG (claim) — [Phần chính TV2: Ngô Quang Tùng]
+  //    Luận điểm: Đủ goal CHƯA đủ để giải ngân; phải qua 4 điều kiện:
+  //    (1) hết hạn, (2) đủ goal, (3) đúng creator, (4) chưa claim.
   // ============================================================
   describe("3. Vòng đời THÀNH CÔNG (claim)", function () {
     it("state → Successful khi hết hạn & đạt goal; → Claimed sau khi rút", async function () {
       const { campaign, creator, alice } = await deployCampaign("10", DAY);
       await campaign.connect(alice).pledge({ value: ethers.parseEther("10") });
-      await helpers.time.increaseTo((await campaign.endAt()) + 1n); // mine block để eth_call thấy mốc mới
-      expect(await campaign.state()).to.equal(1n); // Successful
+      await helpers.time.increaseTo((await campaign.endAt()) + 1n); // phải mine 1 block để eth_call (view) thấy timestamp mới
+      expect(await campaign.state()).to.equal(1n); // 1 = Successful
       await campaign.connect(creator).claim();
-      expect(await campaign.state()).to.equal(3n); // Claimed
+      expect(await campaign.state()).to.equal(3n); // 3 = Claimed
       expect(await campaign.claimed()).to.equal(true);
-      expect(await ethers.provider.getBalance(await campaign.getAddress())).to.equal(0n);
+      expect(await ethers.provider.getBalance(await campaign.getAddress())).to.equal(0n); // quỹ về 0 ETH
     });
 
     it("TV2: đủ goal nhưng claim tại endAt - 1 vẫn revert CampaignActive", async function () {
+      /* Test tiêu biểu 1 (TV2):
+       *   Trước : đã góp đủ 1/1 ETH tại thời điểm trước hạn đúng 1 giây (endAt - 1).
+       *   Thao tác: creator gọi claim().
+       *   Sau   : bị chặn CampaignActive(); state giữ Active (0), claimed = false, tiền giữ nguyên.
+       */
       const { campaign, creator, alice } = await deployCampaign("1", DAY);
       await campaign.connect(alice).pledge({ value: ONE });
-      await helpers.time.setNextBlockTimestamp((await campaign.endAt()) - 1n);
+      await helpers.time.setNextBlockTimestamp((await campaign.endAt()) - 1n); // đặt timestamp khối kế tiếp trước hạn 1s
       await expect(campaign.connect(creator).claim())
         .to.be.revertedWithCustomError(campaign, "CampaignActive");
-      expect(await campaign.state()).to.equal(0n);
+      expect(await campaign.state()).to.equal(0n);   // vẫn Active (0) để backer còn quyền unpledge
       expect(await campaign.timeLeft()).to.equal(1n);
       expect(await campaign.claimed()).to.equal(false);
       expect(await campaign.pledged()).to.equal(ONE);
@@ -192,12 +201,16 @@ describe("Crowdfunding.sol — Layer 2 (EVM thật trên Hardhat Network)", func
       const { campaign, creator, alice } = await deployCampaign("1", DAY);
       await campaign.connect(alice).pledge({ value: ONE });
       await helpers.time.increaseTo((await campaign.endAt()) + 1n);
-      await campaign.connect(creator).claim();
+      await campaign.connect(creator).claim();     // lần 1: hợp lệ, đặt claimed = true
       await expect(campaign.connect(creator).claim())
-        .to.be.revertedWithCustomError(campaign, "AlreadyClaimed");
+        .to.be.revertedWithCustomError(campaign, "AlreadyClaimed"); // lần 2: bị chặn ngay dù hết hạn & đủ goal
     });
 
     it("Người lạ claim → revert Unauthorized", async function () {
+      /* Test tiêu biểu 2 (TV2):
+       *   Chiến dịch đã hết hạn & vượt mục tiêu (11/10 ETH), nhưng ví gọi là hacker (!= creator).
+       *   Modifier onlyCreator chặn ngay từ đầu bằng lỗi Unauthorized().
+       */
       const { campaign, alice, hacker } = await deployCampaign("10", DAY);
       await campaign.connect(alice).pledge({ value: ethers.parseEther("11") });
       await helpers.time.setNextBlockTimestamp((await campaign.endAt()) + 1n);
@@ -206,6 +219,7 @@ describe("Crowdfunding.sol — Layer 2 (EVM thật trên Hardhat Network)", func
     });
 
     it("Oversubscribed: claim nhận CẢ balance (11 ETH) dù goal 10 ETH", async function () {
+      // Hỏi sâu (TV2): claim() chuyển address(this).balance (11 ETH), không cắt lại ở mức goal (10 ETH)
       const { campaign, creator, alice } = await deployCampaign("10", DAY);
       await campaign.connect(alice).pledge({ value: ethers.parseEther("11") });
       await helpers.time.setNextBlockTimestamp((await campaign.endAt()) + 1n);
@@ -220,13 +234,17 @@ describe("Crowdfunding.sol — Layer 2 (EVM thật trên Hardhat Network)", func
       await campaign.connect(alice).pledge({ value: ethers.parseEther("11") });
       await helpers.time.setNextBlockTimestamp((await campaign.endAt()) + 1n);
       await expect(campaign.connect(alice).refund())
-        .to.be.revertedWithCustomError(campaign, "GoalAlreadyReached");
+        .to.be.revertedWithCustomError(campaign, "GoalAlreadyReached"); // đủ mục tiêu thì không được đòi hoàn tiền
     });
 
     it("Biên thời gian: claim hợp lệ TẠI ĐÚNG giây endAt (ts == endAt)", async function () {
+      /* Test tiêu biểu 3 (TV2):
+       *   Kiểm tra ranh giới đóng/mở: tại ts == endAt, điều kiện `block.timestamp < endAt`
+       *   trở thành sai -> unpledge đã đóng, đồng thời claim() mở và rút thành công.
+       */
       const { campaign, creator, alice } = await deployCampaign("1", DAY);
       await campaign.connect(alice).pledge({ value: ONE });
-      await helpers.time.setNextBlockTimestamp(await campaign.endAt());
+      await helpers.time.setNextBlockTimestamp(await campaign.endAt()); // đúng mốc ts == endAt
       await expect(campaign.connect(creator).claim())
         .to.emit(campaign, "Claim")
         .withArgs(creator.address, ONE);
@@ -357,31 +375,37 @@ describe("Crowdfunding.sol — Layer 2 (EVM thật trên Hardhat Network)", func
     });
 
     it("TV2: claim lỗi rollback claimed, giữ quỹ và có thể retry", async function () {
+      /* Hỏi sâu (TV2): Mô phỏng creator là 1 hợp đồng từ chối nhận ETH (RejectingReceiver).
+       *   - Giai đoạn 1 (lỗi): `.call` thất bại -> revert TransferFailed(), EVM rollback `claimed` về false.
+       *   - Giai đoạn 2 (sửa & retry): bật nhận ETH lại -> gọi claim() lần nữa rút thành công 1 ETH.
+       */
       const [, alice] = await ethers.getSigners();
       const receiver = await deployRejectingReceiver();
       const receiverAddress = await receiver.getAddress();
       const Campaign = await ethers.getContractFactory("Crowdfunding");
-      const campaign = await Campaign.deploy(receiverAddress, ONE, DAY);
+      const campaign = await Campaign.deploy(receiverAddress, ONE, DAY); // creator = hợp đồng RejectingReceiver
       await campaign.waitForDeployment();
       const campaignAddress = await campaign.getAddress();
       await campaign.connect(alice).pledge({ value: ONE });
       await helpers.time.increaseTo(await campaign.endAt());
 
+      // --- Giai đoạn 1: Receiver đang chặn ETH -> claim() revert và rollback toàn bộ ---
       await expect(receiver.claim(campaignAddress))
         .to.be.revertedWithCustomError(campaign, "TransferFailed");
-      expect(await campaign.claimed()).to.equal(false);
-      expect(await campaign.state()).to.equal(1n);
+      expect(await campaign.claimed()).to.equal(false);               // claimed được trả về false
+      expect(await campaign.state()).to.equal(1n);                    // vẫn là Successful (1) để retry
       expect(await campaign.pledged()).to.equal(ONE);
       expect(await campaign.pledgedAmount(alice.address)).to.equal(ONE);
-      expect(await ethers.provider.getBalance(campaignAddress)).to.equal(ONE);
+      expect(await ethers.provider.getBalance(campaignAddress)).to.equal(ONE); // quỹ vẫn an toàn trong contract
       expect(await ethers.provider.getBalance(receiverAddress)).to.equal(0n);
 
+      // --- Giai đoạn 2: Receiver mở nhận ETH -> gọi lại claim() thành công ---
       await receiver.setRejectEther(false);
       await expect(receiver.claim(campaignAddress))
         .to.emit(campaign, "Claim").withArgs(receiverAddress, ONE);
       expect(await campaign.claimed()).to.equal(true);
-      expect(await campaign.state()).to.equal(3n);
-      expect(await campaign.pledged()).to.equal(ONE); // sổ sách không bị xóa khi claim
+      expect(await campaign.state()).to.equal(3n);                    // 3 = Claimed
+      expect(await campaign.pledged()).to.equal(ONE);                 // sổ sách lịch sử giữ nguyên sau claim
       expect(await ethers.provider.getBalance(campaignAddress)).to.equal(0n);
       expect(await ethers.provider.getBalance(receiverAddress)).to.equal(ONE);
     });
@@ -518,6 +542,10 @@ describe("Crowdfunding.sol — Layer 2 (EVM thật trên Hardhat Network)", func
   // ============================================================
   // 7. CROWDFUNDING FACTORY (trước đây 0 test case)
   // ============================================================
+  // 7. CROWDFUNDING FACTORY — [TV2: Phần hỏi sâu]
+  //    Kiểm chứng: Factory truyền msg.sender làm creator thật, cô lập
+  //    storage/số dư từng chiến dịch, và cắt trang MAX_PAGE_SIZE = 100.
+  // ============================================================
   describe("7. CrowdfundingFactory", function () {
     async function deployFactory() {
       const [, alice, bob] = await ethers.getSigners();
@@ -536,7 +564,7 @@ describe("Crowdfunding.sol — Layer 2 (EVM thật trên Hardhat Network)", func
       expect(await factory.totalCampaigns()).to.equal(1n);
       const list = await factory.getCampaignsByCreator(alice.address);
       expect(list.length).to.equal(1);
-      // Địa chỉ trong danh sách PHẢI là Crowdfunding hợp lệ với tham số đúng
+      // Địa chỉ trong danh sách PHẢI là Crowdfunding hợp lệ với creator = alice (không phải địa chỉ Factory)
       const c = await ethers.getContractAt("Crowdfunding", list[0]);
       expect(await c.goal()).to.equal(goal);
       expect(await c.creator()).to.equal(alice.address);
@@ -548,7 +576,7 @@ describe("Crowdfunding.sol — Layer 2 (EVM thật trên Hardhat Network)", func
       for (let i = 0; i < 5; i++) {
         await factory.connect(alice).createCampaign(ONE, DAY);
       }
-      const page = await factory.getCampaigns(1, 2);
+      const page = await factory.getCampaigns(1, 2); // lấy 2 chiến dịch tại vị trí [1, 2]
       expect(page.length).to.equal(2);
       const all = await factory.getCampaigns(0, 100);
       expect(page[0]).to.equal(all[1]);
@@ -568,9 +596,9 @@ describe("Crowdfunding.sol — Layer 2 (EVM thật trên Hardhat Network)", func
       }
       // More than 100 campaigns distinguishes the page-size cap from total clamping.
       expect(await factory.totalCampaigns()).to.equal(101n);
-      const page = await factory.getCampaigns(0, 150);
+      const page = await factory.getCampaigns(0, 150);    // yêu cầu 150 -> bị cắt còn 100
       expect(page.length).to.equal(100);
-      const tail = await factory.getCampaigns(100, 150);
+      const tail = await factory.getCampaigns(100, 150);  // trang tiếp theo lấy nốt 1 chiến dịch thứ 101
       expect(tail.length).to.equal(1);
       expect(page[99]).to.equal(await factory.deployedCampaigns(99));
       expect(tail[0]).to.equal(await factory.deployedCampaigns(100));
@@ -584,7 +612,7 @@ describe("Crowdfunding.sol — Layer 2 (EVM thật trên Hardhat Network)", func
       const list = await factory.getCampaigns(0, 100);
       const c1 = await ethers.getContractAt("Crowdfunding", list[0]);
       const c2 = await ethers.getContractAt("Crowdfunding", list[1]);
-      await c1.connect(alice).pledge({ value: ONE });
+      await c1.connect(alice).pledge({ value: ONE }); // góp vào c1 không làm đổi sổ sách c2
       expect(await c1.pledged()).to.equal(ONE);
       expect(await c2.pledged()).to.equal(0n);
       expect(await c1.pledgedAmount(bob.address)).to.equal(0n);
