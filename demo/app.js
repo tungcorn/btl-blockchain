@@ -1067,9 +1067,9 @@ function clearWeb3Stats() {
 }
 
 function createWeb3Provider() {
-  // Ethers caches identical reads for 250 ms by default. A fast local receipt
-  // can arrive inside that window, so the post-transaction refresh would reuse
-  // pre-transaction balances/calls. Keep fresh reads for every wallet session.
+  // Ethers mặc định cache các lệnh đọc giống nhau trong 250 ms. Biên nhận giao dịch local
+  // về rất nhanh trong khoảng này, dễ khiến lần đọc lại dùng nhầm số dư cũ trước giao dịch.
+  // Tắt cacheTimeout (-1) để luôn đọc dữ liệu mới nhất từ RPC trong mọi phiên ví.
   return new ethers.BrowserProvider(window.ethereum, undefined, { cacheTimeout: -1 });
 }
 

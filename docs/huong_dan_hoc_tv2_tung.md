@@ -40,19 +40,19 @@ Mở sẵn đúng **4 tab** trong editor; toàn bộ các đoạn của bạn đ
 | Từ khóa trong `.docx` | Mở tới hàm / dòng | Nội dung phải chỉ và giải thích được trên code |
 | :--- | :--- | :--- |
 | Phân quyền chủ dự án (`Unauthorized`) | `onlyCreator` (`L85`) | Kiểm tra `msg.sender != creator` **đầu tiên** trước mọi điều kiện thời gian/mục tiêu nên người lạ luôn nhận `Unauthorized()`. |
-| Khởi tạo & `immutable` (`Bảng 3.2`) | `constructor` (`L124`) | Chặn `_goal == 0` (`GoalCannotBeZero`), chặn `_durationSeconds` ngoài `[1s, 365 days]` (`InvalidDuration`). Nếu `_creator == address(0)` thì lấy `msg.sender`; gắn `uint64` cho `startAt`, `endAt` và `_reentrancyStatus = 1`. |
-| Giải ngân (`Bảng 3.3`, `Bảng 3.5`) | `claim()` (`L216`) | Đi qua 4 chốt: `onlyCreator` $\rightarrow$ `block.timestamp < endAt` (`CampaignActive`) $\rightarrow$ `pledged < goal` (`GoalNotReached`) $\rightarrow$ `claimed` (`AlreadyClaimed`). Đặt `claimed = true` **trước** `.call` (CEI), chuyển `address(this).balance` (gồm cả góp vượt/forced ETH), giữ nguyên `pledged`/`pledgedAmount`. Lỗi `.call` $\rightarrow$ `revert TransferFailed()` làm rollback `claimed`. |
-| Máy trạng thái (`Hình 3.2`) | `state()` (`L292`) | Hàm `view` tính động khi có người gọi (EVM không tự chạy khi hết giờ). Ưu tiên: `claimed` $\rightarrow$ `Claimed`; `ts < endAt` $\rightarrow$ `Active` (kể cả đã đủ goal); ngược lại xét `pledged >= goal`. |
-| Đọc thời gian & tiến độ | `timeLeft()` (`L304`), `progressBasisPoints()` (`L312`) | `timeLeft()` trả `0` khi hết hạn (tránh underflow); `progressBasisPoints()` nhân `10000` (basis points) vì Solidity không có số thực. |
+| Khởi tạo & `immutable` (`Bảng 3.2`) | `constructor` (`L121`) | Chặn `_goal == 0` (`GoalCannotBeZero`), chặn `_durationSeconds` ngoài `[1s, 365 days]` (`InvalidDuration`). Nếu `_creator == address(0)` thì lấy `msg.sender`; gắn `uint64` cho `startAt`, `endAt` và `_reentrancyStatus = 1`. |
+| Giải ngân (`Bảng 3.3`, `Bảng 3.5`) | `claim()` (`L207`) | Đi qua 4 chốt: `onlyCreator` $\rightarrow$ `block.timestamp < endAt` (`CampaignActive`) $\rightarrow$ `pledged < goal` (`GoalNotReached`) $\rightarrow$ `claimed` (`AlreadyClaimed`). Đặt `claimed = true` **trước** `.call` (CEI), chuyển `address(this).balance` (gồm cả góp vượt/forced ETH), giữ nguyên `pledged`/`pledgedAmount`. Lỗi `.call` $\rightarrow$ `revert TransferFailed()` làm rollback `claimed`. |
+| Máy trạng thái (`Hình 3.2`) | `state()` (`L280`) | Hàm `view` tính động khi có người gọi (EVM không tự chạy khi hết giờ). Ưu tiên: `claimed` $\rightarrow$ `Claimed`; `ts < endAt` $\rightarrow$ `Active` (kể cả đã đủ goal); ngược lại xét `pledged >= goal`. |
+| Đọc thời gian & tiến độ | `timeLeft()` (`L292`), `progressBasisPoints()` (`L300`) | `timeLeft()` trả `0` khi hết hạn (tránh underflow); `progressBasisPoints()` nhân `10000` (basis points) vì Solidity không có số thực. |
 
-> **Đọc lướt thêm (vì Uyên vắng mặt hôm bảo vệ):** Xem nhanh `pledge()` (`L156`) và `unpledge()` (`L175`) trong [`Crowdfunding.sol`](../contracts/Crowdfunding.sol) để nắm cách `pledged` và `pledgedAmount[msg.sender]` cùng tăng/giảm trước khi tới bước `claim()`.
+> **Đọc lướt thêm (vì Uyên vắng mặt hôm bảo vệ):** Xem nhanh `pledge()` (`L151`) và `unpledge()` (`L170`) trong [`Crowdfunding.sol`](../contracts/Crowdfunding.sol) để nắm cách `pledged` và `pledgedAmount[msg.sender]` cùng tăng/giảm trước khi tới bước `claim()`.
 
 ### Tab 2 — Hợp đồng nhà máy [`contracts/CrowdfundingFactory.sol`](../contracts/CrowdfundingFactory.sol)
 
 | Từ khóa trong `.docx` | Mở tới hàm / dòng | Nội dung phải chỉ và giải thích được trên code |
 | :--- | :--- | :--- |
-| Tạo nhiều chiến dịch (`Mục 3.2.3`) | `createCampaign()` (`L54`) | Truyền **`msg.sender`** làm `_creator` (không dùng `address(this)` kẻo nhầm Factory thành chủ dự án); lưu vào `deployedCampaigns` và `creatorCampaigns[msg.sender]`. |
-| Phân trang chống DoS RPC | `getCampaigns()` (`L103`) | Nếu `offset >= total` trả mảng rỗng (không revert); nếu `limit > MAX_PAGE_SIZE (100)` tự cắt về `100` để tránh nút RPC trả mảng quá lớn trong 1 lần `eth_call`. |
+| Tạo nhiều chiến dịch (`Mục 3.2.3`) | `createCampaign()` (`L52`) | Truyền **`msg.sender`** làm `_creator` (không dùng `address(this)` kẻo nhầm Factory thành chủ dự án); lưu vào `deployedCampaigns` và `creatorCampaigns[msg.sender]`. |
+| Phân trang chống DoS RPC | `getCampaigns()` (`L99`) | Nếu `offset >= total` trả mảng rỗng (không revert); nếu `limit > MAX_PAGE_SIZE (100)` tự cắt về `100` để tránh nút RPC trả mảng quá lớn trong 1 lần `eth_call`. |
 
 ### Tab 3 — Bộ test EVM [`test/Crowdfunding.evm.test.js`](../test/Crowdfunding.evm.test.js)
 

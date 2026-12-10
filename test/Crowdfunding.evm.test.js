@@ -72,7 +72,7 @@ describe("Crowdfunding.sol — Layer 2 (EVM thật trên Hardhat Network)", func
   });
 
   // ============================================================
-  // 2. PLEDGE / UNPLEDGE / RECEIVE() FALLBACK
+  // 2. GÓP VỐN / RÚT SỚM / HÀM NHẬN ETH TRỰC TIẾP (receive)
   // ============================================================
   describe("2. Pledge / Unpledge / receive() fallback", function () {
     it("Nhiều backer góp: tracked đúng pledgedAmount & contributorCount", async function () {
@@ -594,7 +594,7 @@ describe("Crowdfunding.sol — Layer 2 (EVM thật trên Hardhat Network)", func
       for (let i = 0; i < 101; i++) {
         await factory.connect(alice).createCampaign(ONE, DAY);
       }
-      // More than 100 campaigns distinguishes the page-size cap from total clamping.
+      // Tạo hơn 100 chiến dịch để phân biệt rõ trần giới hạn trang (100) với tổng số hiện có.
       expect(await factory.totalCampaigns()).to.equal(101n);
       const page = await factory.getCampaigns(0, 150);    // yêu cầu 150 -> bị cắt còn 100
       expect(page.length).to.equal(100);

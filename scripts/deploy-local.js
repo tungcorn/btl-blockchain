@@ -1,4 +1,4 @@
-// LOCAL TEST ACCOUNTS ONLY. Never fund these public Hardhat accounts on a real network.
+// CHỈ DÙNG TÀI KHOẢN KIỂM THỬ CỤC BỘ. Tuyệt đối không nạp tiền thật vào các ví Hardhat công khai này.
 const hre = require("hardhat");
 
 async function deployLocalCampaigns() {

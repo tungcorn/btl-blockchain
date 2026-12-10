@@ -1,4 +1,4 @@
-// Rebuild committed offline assets from dependencies pinned in package-lock.json.
+// Đóng gói lại tài nguyên chạy offline từ các gói đã khóa phiên bản trong package-lock.json.
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');

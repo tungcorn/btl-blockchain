@@ -5,12 +5,12 @@ import "./Crowdfunding.sol";
 
 /**
  * @title CrowdfundingFactory
- * @notice Factory contract to deploy and track multiple independent Crowdfunding campaigns.
- * @dev Enables decentralized project launchpad capabilities.
+ * @notice Hợp đồng nhà máy dùng để khởi tạo và quản lý danh sách nhiều chiến dịch Crowdfunding độc lập.
+ * @dev Mỗi chiến dịch có địa chỉ, vùng nhớ storage và số dư ETH tách biệt hoàn toàn.
  */
 contract CrowdfundingFactory {
     // =============================================================
-    //                           EVENTS
+    //                         SỰ KIỆN (EVENTS)
     // =============================================================
     event CampaignCreated(
         address indexed campaignAddress,
@@ -21,30 +21,28 @@ contract CrowdfundingFactory {
     );
 
     // =============================================================
-    //                       STORAGE VARIABLES
+    //                       BIẾN TRẠNG THÁI (STORAGE)
     // =============================================================
-    /// @notice Array containing all deployed campaign addresses
+    /// @notice Mảng lưu địa chỉ toàn bộ chiến dịch đã được triển khai
     address[] public deployedCampaigns;
 
-    /// @notice Mapping from creator address to their created campaigns
+    /// @notice Bảng ánh xạ từ địa chỉ người tạo tới danh sách chiến dịch của người đó
     mapping(address => address[]) public creatorCampaigns;
 
-    /// @notice Upper bound for getCampaigns() page size.
-    /// @dev Mitigates RPC-layer DoS: an unbounded `limit` would make nodes
-    ///      serialize arbitrarily large arrays in a single eth_call response.
+    /// @notice Giới hạn tối đa số phần tử trả về cho mỗi trang của hàm getCampaigns().
+    /// @dev Chống tấn công từ chối dịch vụ tầng RPC: nếu không giới hạn `limit`, nút mạng phải
+    ///      tuần tự hóa mảng địa chỉ quá lớn trong một truy vấn eth_call duy nhất.
     uint256 public constant MAX_PAGE_SIZE = 100;
 
     // =============================================================
-    //                      EXTERNAL FUNCTIONS
+    //                       CÁC HÀM NGHIỆP VỤ
     // =============================================================
 
     /**
-     * @notice Deploys a new Crowdfunding contract
-     * @param _goal Target amount of wei for the campaign
-     * @param _durationSeconds Duration of campaign in seconds
-     * @return campaignAddress The address of the freshly deployed Crowdfunding contract
-     *
-     * Tạo chiến dịch Crowdfunding độc lập mới qua Factory (TV2 - phần hỏi sâu).
+     * @notice Tạo chiến dịch Crowdfunding độc lập mới qua Factory (TV2 - phần hỏi sâu).
+     * @param _goal Mục tiêu vốn của chiến dịch (tính bằng wei)
+     * @param _durationSeconds Thời lượng chiến dịch (tính bằng giây)
+     * @return campaignAddress Địa chỉ của hợp đồng Crowdfunding vừa triển khai
      *
      * Đặc trưng:
      *   - Tách biệt hoàn toàn: mỗi lần gọi tạo 1 địa chỉ, storage và số dư ETH riêng.
@@ -77,23 +75,21 @@ contract CrowdfundingFactory {
     }
 
     /**
-     * @notice Returns total number of campaigns ever deployed
+     * @notice Trả về tổng số chiến dịch đã từng được triển khai qua Factory.
      */
     function totalCampaigns() external view returns (uint256) {
         return deployedCampaigns.length;
     }
 
     /**
-     * @notice Returns all campaigns created by a specific address
+     * @notice Trả về toàn bộ danh sách chiến dịch do một địa chỉ cụ thể tạo ra.
      */
     function getCampaignsByCreator(address _creator) external view returns (address[] memory) {
         return creatorCampaigns[_creator];
     }
 
     /**
-     * @notice Returns a batch slice of deployed campaigns for frontend pagination
-     *
-     * Lấy một trang danh sách chiến dịch (offset, limit) để tránh DoS tầng RPC.
+     * @notice Lấy một trang danh sách chiến dịch (offset, limit) để frontend phân trang và tránh DoS tầng RPC.
      *
      * Nguyên lý:
      *   - Nếu `offset >= total` -> trả mảng rỗng thay vì revert (an toàn cho UI).
