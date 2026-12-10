@@ -1,4 +1,4 @@
-// Produces REAL local EVM receipts using unlocked Hardhat accounts, NOT MetaMask.
+// Tạo biên nhận EVM cục bộ THẬT bằng tài khoản Hardhat mở khóa sẵn, KHÔNG phải ký bằng MetaMask.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -54,7 +54,7 @@ async function main() {
     }
     prepared.push({ label, campaign, item, transact });
   }
-  // Fund BOTH campaigns before advancing time; their deadlines are close together.
+  // Góp vốn cho CẢ HAI chiến dịch trước khi tua thời gian vì hạn của chúng sát nhau.
   for (const { label, campaign, item, transact } of prepared) {
     const endAt = Number(await campaign.endAt());
     await network.provider.send("evm_setNextBlockTimestamp", [endAt]);

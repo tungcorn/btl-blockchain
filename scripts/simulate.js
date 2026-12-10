@@ -1,9 +1,9 @@
 /**
- * Crowdfunding Smart Contract - CLI Visual Simulation Script
- * Demonstrates the complete life cycle of crowdfunding campaigns:
- *   1. Successful Campaign: Goal Reached -> Funds Claimed by Creator
- *   2. Failed Campaign: Deadline Passed -> Individual Backers Refunded (Pull Pattern)
- *   3. Security Attack Defense: Checks-Effects-Interactions & Reentrancy Guard
+ * Hợp đồng thông minh Crowdfunding — Kịch bản mô phỏng trực quan trên CLI
+ * Minh họa đầy đủ vòng đời chiến dịch gọi vốn cộng đồng:
+ *   1. Chiến dịch thành công: Đạt mục tiêu -> Chủ dự án giải ngân
+ *   2. Chiến dịch thất bại: Hết hạn -> Từng người góp tự rút hoàn tiền (mô hình Pull)
+ *   3. Phòng vệ tấn công bảo mật: Checks-Effects-Interactions & Khóa tái nhập
  */
 
 const crypto = require('crypto');
@@ -52,7 +52,7 @@ async function runSimulation() {
   await sleep(600);
 
   // -------------------------------------------------------------
-  // SCENARIO 1: SUCCESSFUL CAMPAIGN
+  // KỊCH BẢN 1: CHIẾN DỊCH THÀNH CÔNG
   // -------------------------------------------------------------
   console.log(`${c.yellow}${c.bold}>>> SCENARIO 1: SUCCESSFUL CAMPAIGN (GOAL MET & WITHDRAWN)${c.reset}`);
   console.log(`${c.dim}Creator launches campaign with Goal = 10.00 ETH, Duration = 7 Days (604,800s)${c.reset}\n`);
@@ -73,7 +73,7 @@ async function runSimulation() {
 
   await sleep(800);
 
-  // Alice pledges 4 ETH
+  // Alice góp 4 ETH
   const p1 = 4n * 10n ** 18n;
   pledgedWei += p1;
   console.log(`${c.blue}[TX: Pledge]${c.reset} Alice pledges ${formatEth(p1)}`);
@@ -82,7 +82,7 @@ async function runSimulation() {
 
   await sleep(600);
 
-  // Bob pledges 4 ETH
+  // Bob góp 4 ETH
   const p2 = 4n * 10n ** 18n;
   pledgedWei += p2;
   console.log(`${c.blue}[TX: Pledge]${c.reset} Bob pledges ${formatEth(p2)}`);
@@ -91,7 +91,7 @@ async function runSimulation() {
 
   await sleep(600);
 
-  // Charlie pledges 3 ETH
+  // Charlie góp 3 ETH
   const p3 = 3n * 10n ** 18n;
   pledgedWei += p3;
   console.log(`${c.blue}[TX: Pledge]${c.reset} Charlie pledges ${formatEth(p3)}`);
@@ -105,7 +105,7 @@ async function runSimulation() {
 
   await sleep(600);
 
-  // Creator claims funds
+  // Chủ dự án giải ngân quỹ
   console.log(`${c.blue}[TX: Claim]${c.reset} Creator calls claim()`);
   console.log(`  Checks:   [block.timestamp >= endAt] ✔ PASS`);
   console.log(`            [pledged >= goal]          ✔ PASS`);
@@ -117,7 +117,7 @@ async function runSimulation() {
   await sleep(1000);
 
   // -------------------------------------------------------------
-  // SCENARIO 2: FAILED CAMPAIGN & PULL REFUND
+  // KỊCH BẢN 2: CHIẾN DỊCH THẤT BẠI & HOÀN TIỀN PULL
   // -------------------------------------------------------------
   console.log(`${c.yellow}${c.bold}>>> SCENARIO 2: FAILED CAMPAIGN & SAFE PULL REFUND${c.reset}`);
   console.log(`${c.dim}New Campaign Goal = 10.00 ETH. Only 3.00 ETH raised when deadline hits.${c.reset}\n`);
@@ -143,7 +143,7 @@ async function runSimulation() {
   await sleep(800);
 
   // -------------------------------------------------------------
-  // SCENARIO 3: DEFENSE AGAINST EXPLOITS
+  // KỊCH BẢN 3: PHÒNG VỆ CÁC KỊCH BẢN TẤN CÔNG
   // -------------------------------------------------------------
   console.log(`${c.yellow}${c.bold}>>> SCENARIO 3: EXPLOIT PREVENTION AUDIT${c.reset}\n`);
 

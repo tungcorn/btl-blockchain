@@ -359,7 +359,19 @@ function handleUnpledge() {
   render();
 }
 
+/**
+ * Mô phỏng giải ngân trên Sandbox JS (TV2 - Ngô Quang Tùng).
+ *
+ * Điều kiện bắt buộc (khớp logic với Crowdfunding.claim()):
+ *   - Trạng thái = Successful (hết hạn 7 ngày VÀ pledged >= goal 10 ETH).
+ *   - Ví đang chọn phải là creator.
+ *   - Chưa giải ngân trước đó (!appState.claimed).
+ *
+ * Lưu ý: Đây chỉ là mô hình JS minh họa UX; khi claimed = true, số dư quỹ về 0
+ * nhưng `appState.pledgedEth` và `appState.contributions` vẫn giữ lại làm lịch sử.
+ */
 function handleClaim() {
+  // --- Bước 1: Kiểm tra trạng thái, quyền creator và cờ claimed ---
   const state = getCampaignState();
   if (state !== 'Successful') {
     notify('error', `Hàm claim() chỉ chạy khi đã qua hạn 7 ngày VÀ đạt đủ 10 ETH. Hiện tại: ${stateLabel(state)}.`);
@@ -376,8 +388,9 @@ function handleClaim() {
     return;
   }
 
+  // --- Bước 2: Chốt cờ claimed và cộng toàn bộ quỹ mô phỏng vào ví creator ---
   const amount = appState.pledgedEth;
-  appState.claimed = true;
+  appState.claimed = true;                                // khóa trạng thái sang Claimed, giữ nguyên sổ sách góp
   wallet.balance += amount;
 
   notify('ok', `Chủ dự án đã nhận ${amount.toFixed(2)} ETH. Quỹ trong hợp đồng nay bằng 0.`);
@@ -884,6 +897,7 @@ const WEB3 = {
   _listenersAttached: false
 };
 
+// Chỉ cấp phép 3 mạng test/cục bộ (chặn Ethereum Mainnet để tránh gửi nhầm ETH thật)
 const WEB3_DEMO_CHAIN_IDS = new Set([11155111, 31337, 1337]);
 
 function assertDemoChain(chainId) {
@@ -990,13 +1004,21 @@ function getCustomErrorMap() {
   return _errorMap || {};
 }
 
+/**
+ * Giải mã lỗi Web3 sang thông báo tiếng Việt dễ hiểu (TV2 - Web3).
+ *
+ * Thứ tự nhận diện:
+ *   1. Người dùng bấm Từ chối / Hủy ký trên MetaMask (code 4001 hoặc ACTION_REJECTED).
+ *   2. Hợp đồng Solidity revert với Custom Error -> cắt 4 byte đầu (0x + 8 hex) tra trong getCustomErrorMap().
+ *   3. Lỗi RPC / mạng khác -> lấy reason hoặc message mặc định.
+ */
 function web3DecodeError(err) {
   if (err?.code === 4001 || err?.code === 'ACTION_REJECTED' || err?.info?.error?.code === 4001) {
     return 'Bạn đã hủy yêu cầu ký giao dịch trên MetaMask.';
   }
   const raw = err?.data ?? err?.error?.data ?? err?.info?.error?.data ?? '';
   if (typeof raw === 'string' && raw.startsWith('0x') && raw.length >= 10) {
-    const vi = getCustomErrorMap()[raw.slice(0, 10).toLowerCase()];
+    const vi = getCustomErrorMap()[raw.slice(0, 10).toLowerCase()]; // 4-byte selector = 10 ký tự gồm '0x'
     if (vi) return vi;
   }
   return err?.reason || err?.shortMessage || err?.message || 'Lỗi không xác định.';
@@ -1054,14 +1076,22 @@ function clearWeb3Stats() {
 }
 
 function createWeb3Provider() {
-  // Ethers caches identical reads for 250 ms by default. A fast local receipt
-  // can arrive inside that window, so the post-transaction refresh would reuse
-  // pre-transaction balances/calls. Keep fresh reads for every wallet session.
+  // Ethers mặc định cache các lệnh đọc giống nhau trong 250 ms. Biên nhận giao dịch local
+  // về rất nhanh trong khoảng này, dễ khiến lần đọc lại dùng nhầm số dư cũ trước giao dịch.
+  // Tắt cacheTimeout (-1) để luôn đọc dữ liệu mới nhất từ RPC trong mọi phiên ví.
   return new ethers.BrowserProvider(window.ethereum, undefined, { cacheTimeout: -1 });
 }
 
+/**
+ * Xử lý khi người dùng chuyển tài khoản (hoặc ngắt kết nối) ngay trên ví MetaMask (TV2 - Web3).
+ *
+ * Nguyên lý:
+ *   - Tăng `sessionVersion` ngay lập tức để hủy các lệnh RPC cũ đang chờ.
+ *   - Khởi tạo lại `provider`, `signer` và `Contract` gắn với ví mới, rồi đọc lại trạng thái on-chain
+ *     (ví dụ cập nhật lại quyền bật/tắt nút Giải ngân theo ví mới).
+ */
 async function handleWeb3AccountsChanged(accounts) {
-  const version = ++WEB3.sessionVersion;
+  const version = ++WEB3.sessionVersion;                    // vô hiệu hóa mọi request cũ chưa trả về
   WEB3.connected = false;
   WEB3.address = null;
   WEB3.signer = null;
@@ -1069,6 +1099,7 @@ async function handleWeb3AccountsChanged(accounts) {
   web3SetButtonsDisabled(true);
   clearWeb3Stats();
   if (!accounts?.length) {
+    // Trường hợp người dùng khóa ví hoặc ngắt kết nối toàn bộ tài khoản
     setText('web3NetworkBadge', 'Chưa kết nối');
     document.getElementById('web3NetworkBadge').removeAttribute('style');
     if (document.body.dataset.mode === 'web3') setText('networkLabel', 'Chưa kết nối ví');
@@ -1078,6 +1109,7 @@ async function handleWeb3AccountsChanged(accounts) {
   }
   setText('web3Status', 'Đang cập nhật signer cho tài khoản mới…');
   try {
+    // --- Gắn lại provider -> kiểm tra đúng chain -> lấy signer và Contract mới ---
     const provider = createWeb3Provider();
     const chainId = Number((await provider.getNetwork()).chainId);
     assertDemoChain(chainId);
@@ -1100,7 +1132,17 @@ async function handleWeb3AccountsChanged(accounts) {
   }
 }
 
+/**
+ * Kết nối ví MetaMask tới địa chỉ hợp đồng Crowdfunding trên mạng được cấp phép (TV2 - Web3).
+ *
+ * Luồng thực thi 4 bước:
+ *   1. Kiểm tra thư viện Ethers.js, tiện ích MetaMask và định dạng địa chỉ 0x (40 ký tự hex).
+ *   2. Xin quyền truy cập tài khoản (`eth_requestAccounts`) và kiểm tra chainId (tự chuyển về Sepolia nếu sai mạng).
+ *   3. Tạo `signer` + `Contract` rồi gọi thử `contract.goal()` (lưu ý: chỉ kiểm tra có ABI cơ bản, không xác minh bytecode).
+ *   4. Gắn listener `accountsChanged` / `chainChanged` một lần duy nhất và đọc trạng thái on-chain ban đầu.
+ */
 async function connectMetaMask() {
+  // --- Bước 1: Kiểm tra điều kiện đầu vào trên trình duyệt ---
   if (typeof ethers === 'undefined') {
     notify('error', 'Ethers.js chưa tải được. Kiểm tra demo/vendor hoặc chạy npm run demo:assets sau npm ci.');
     return;
@@ -1116,7 +1158,7 @@ async function connectMetaMask() {
     return;
   }
 
-  if (WEB3.txPending) return;
+  if (WEB3.txPending) return;                               // đang có giao dịch chờ ký -> không reset phiên kết nối
   const version = ++WEB3.sessionVersion;
   try {
     WEB3.connected = false;
@@ -1129,6 +1171,8 @@ async function connectMetaMask() {
     setText('web3NetworkBadge', 'Chưa kết nối');
     document.getElementById('web3NetworkBadge').removeAttribute('style');
     setText('web3Status', 'Đang kết nối MetaMask…');
+
+    // --- Bước 2: Kết nối ví & ép về mạng demo hợp lệ ---
     let provider = createWeb3Provider();
     await provider.send('eth_requestAccounts', []);
     let chainId = Number((await provider.getNetwork()).chainId);
@@ -1137,20 +1181,22 @@ async function connectMetaMask() {
       try {
         await window.ethereum.request({
           method: 'wallet_switchEthereumChain',
-          params: [{ chainId: '0xaa36a7' }]
+          params: [{ chainId: '0xaa36a7' }]                 // 0xaa36a7 = 11155111 (Sepolia Testnet)
         });
       } catch (switchErr) {
         throw new Error('Chưa chuyển sang mạng demo. Chọn Sepolia hoặc local trong MetaMask rồi kết nối lại; các thao tác vẫn bị khóa.');
       }
-      // Provider mới tránh giữ network/cache cũ sau khi ví đổi chain.
+      // Tạo Provider mới để tránh giữ lại thông tin mạng/cache cũ sau khi ví vừa đổi chain.
       provider = createWeb3Provider();
       chainId = Number((await provider.getNetwork()).chainId);
     }
     assertDemoChain(chainId);
+
+    // --- Bước 3: Khởi tạo Signer, Contract và kiểm tra giao tiếp cơ bản ---
     const signer = await provider.getSigner();
     const walletAddress = await signer.getAddress();
     const contract = new ethers.Contract(address, CROWDFUNDING_ABI, signer);
-    // Kiểm tra địa chỉ đích trả được goal(); đây không phải xác minh bytecode.
+    // Kiểm tra địa chỉ đích trả được goal(); đây chỉ là kiểm tra cơ bản, không xác minh bytecode.
     await contract.goal();
     if (version !== WEB3.sessionVersion) return;
     WEB3.provider = provider;
@@ -1160,12 +1206,12 @@ async function connectMetaMask() {
     WEB3.contractAddress = address;
     WEB3.contract = contract;
 
-    // Đăng ký lắng nghe sự kiện đổi ví / đổi chain một lần duy nhất
+    // --- Bước 4: Đăng ký sự kiện đổi ví / đổi mạng một lần duy nhất ---
     if (window.ethereum.on && !WEB3._listenersAttached) {
       WEB3._listenersAttached = true;
       window.ethereum.on('accountsChanged', handleWeb3AccountsChanged);
       window.ethereum.on('chainChanged', () => {
-        window.location.reload();
+        window.location.reload();                           // đổi mạng thì tải lại trang để reset toàn bộ state an toàn
       });
     }
 
@@ -1210,17 +1256,27 @@ function web3RequireConnected() {
   return true;
 }
 
+/**
+ * Đọc trạng thái on-chain qua RPC (`eth_call` — miễn phí gas) để cập nhật giao diện Web3.
+ *
+ * Nguyên lý:
+ *   - Dùng `Promise.all` đọc đồng thời các biến/hàm view của contract và số dư ví.
+ *   - Đối chiếu `version === WEB3.sessionVersion` để bỏ qua kết quả cũ nếu người dùng
+ *     vừa đổi ví hoặc ngắt kết nối giữa chừng (tránh race condition).
+ *   - Khóa/mở nút trên UI chỉ là hướng dẫn UX; lớp chặn quyết định vẫn nằm ở Solidity.
+ */
 async function refreshOnChainState() {
   if (!WEB3.connected) return;
   const refreshBtn = document.getElementById('btnW3Refresh');
   if (refreshBtn) refreshBtn.classList.add('is-loading');
-  const version = WEB3.sessionVersion;
+  const version = WEB3.sessionVersion;                    // snapshot phiên để phát hiện đổi ví/mạng giữa chừng
   const c = WEB3.contract;
   const address = WEB3.address;
   const provider = WEB3.provider;
   const contractAddress = WEB3.contractAddress;
   const chainId = WEB3.chainId;
   try {
+    // --- Giai đoạn 1: Kiểm tra đúng mạng demo rồi đọc song song qua eth_call ---
     const actualChainId = Number((await provider.getNetwork()).chainId);
     assertDemoChain(actualChainId);
     if (actualChainId !== chainId) throw new Error('Mạng đã thay đổi. Kết nối lại hợp đồng.');
@@ -1229,9 +1285,10 @@ async function refreshOnChainState() {
       c.pledgedAmount(address), c.contributorCount(), c.creator(),
       provider.getBalance(address), provider.getBalance(contractAddress)
     ]);
-    if (version !== WEB3.sessionVersion || c !== WEB3.contract) return;
+    if (version !== WEB3.sessionVersion || c !== WEB3.contract) return; // bỏ kết quả cũ nếu phiên đã đổi
     WEB3.balance = balance;
 
+    // --- Giai đoạn 2: Hiển thị số liệu thực tế lên các thẻ thống kê ---
     setText('w3State', web3StateLabel(Number(stateId)));
     setText('w3Pledged', `${ethers.formatEther(pledged)} / ${ethers.formatEther(goal)} ETH`);
     setText('w3ContractBalance', `${ethers.formatEther(contractBalance)} ETH`);
@@ -1246,9 +1303,9 @@ async function refreshOnChainState() {
     const balEl = document.getElementById('w3WalletBalance');
     if (balEl) balEl.textContent = `Số dư ví: ${parseFloat(ethers.formatEther(balance)).toFixed(4)} ETH`;
 
-    // Phân quyền nút theo trạng thái on-chain và vai trò của ví đang nối.
+    // --- Giai đoạn 3: Bật/tắt nút theo vai trò (creator vs backer) và trạng thái on-chain ---
     const isCreator = creator.toLowerCase() === WEB3.address.toLowerCase();
-    const st = Number(stateId);
+    const st = Number(stateId);                           // 0=Active, 1=Successful, 2=Failed, 3=Claimed
     setDisabled('btnW3Pledge', WEB3.txPending || st !== 0);
     setDisabled('btnW3Unpledge', WEB3.txPending || !(st === 0 && myPledge > 0n));
     setDisabled('btnW3Claim', WEB3.txPending || !(st === 1 && isCreator));
@@ -1285,6 +1342,16 @@ async function refreshOnChainState() {
   }
 }
 
+/**
+ * Điều phối vòng đời 5 bước của một giao dịch ghi (state-changing tx) qua MetaMask.
+ *
+ * Luồng thực thi:
+ *   1. Kiểm tra kết nối + đúng chainId + khóa nút chống bấm trùng (`txPending`).
+ *   2. Gửi yêu cầu ký lên MetaMask -> nhận `tx.hash` (chưa phải đã xác nhận!).
+ *   3. Chờ `await tx.wait()` đưa giao dịch vào khối -> nhận biên nhận `receipt`.
+ *   4. Nếu lỗi (hủy ký code 4001 hoặc Solidity revert) -> giải mã selector qua `web3DecodeError`.
+ *   5. Luôn mở khóa nút và đọc lại trạng thái on-chain trong `finally`.
+ */
 async function submitWeb3Transaction(btnId, label, send) {
   if (!web3RequireConnected()) return;
   const contract = WEB3.contract;
@@ -1295,27 +1362,35 @@ async function submitWeb3Transaction(btnId, label, send) {
   const version = WEB3.sessionVersion;
   const short = value => `${value.slice(0, 6)}…${value.slice(-4)}`;
   const context = `<strong>${escapeHtml(label)}</strong><span class="tx-context">Ví ${escapeHtml(short(address))} · HĐ ${escapeHtml(short(target))} · ${escapeHtml(WEB3_CHAIN_NAMES[chainId] || 'Chain ' + chainId)}</span>`;
+
+  // --- Bước 1: Khóa toàn bộ nút thao tác trong lúc giao dịch đang bay ---
   setTxLoading(btnId, true, 'Đang chờ ký…');
   const entry = web3Log(`${context}<p>Đang chờ xác nhận trên MetaMask…</p>`);
   let txLink = '';
   try {
+    // --- Bước 2: Kiểm tra lại mạng/phiên để tránh ký nhầm sang mạng khác ---
     const actualChainId = Number((await provider.getNetwork()).chainId);
     assertDemoChain(actualChainId);
     if (actualChainId !== chainId || version !== WEB3.sessionVersion) {
       throw new Error('Ví hoặc mạng đã thay đổi trước khi gửi. Kiểm tra và thử lại.');
     }
+
+    // --- Bước 3: Chờ người dùng ký trên ví -> nhận tx.hash ---
     const tx = await send(contract, address);
     txLink = formatTxLink(tx.hash, chainId);
     web3Log(`${context}<p>Đã gửi · Đang chờ xác nhận khối. ${txLink}</p>`, entry);
     document.getElementById(btnId).innerHTML = '<span>Đang chờ xác nhận…</span>';
+
+    // --- Bước 4: Chờ khối xác nhận (receipt) trước khi báo thành công ---
     const receipt = await tx.wait();
     web3Log(`${context}<p>✓ Đã xác nhận · Block <b>#${receipt.blockNumber}</b> · ${txLink}</p>`, entry);
     notify('ok', `${label}: đã xác nhận tại block #${receipt.blockNumber}.`);
   } catch (err) {
-    const msg = web3DecodeError(err);
+    const msg = web3DecodeError(err);                     // đổi mã 4001 hoặc 4-byte custom error sang tiếng Việt
     web3Log(`${context}<p>Không hoàn tất: ${escapeHtml(msg)} ${txLink}</p>`, entry);
     notify('error', `${label}: ${msg}`);
   } finally {
+    // --- Bước 5: Mở khóa nút và đồng bộ lại số dư/trạng thái mới nhất từ RPC ---
     setTxLoading(btnId, false);
     await refreshOnChainState();
   }
@@ -1356,6 +1431,12 @@ async function web3Unpledge() {
   });
 }
 
+/**
+ * Gửi giao dịch giải ngân `claim()` lên hợp đồng đang kết nối (TV2 - Web3).
+ *
+ * Lưu ý: UI chỉ hỗ trợ khóa nút trước; Solidity mới là lớp kiểm tra quyết định
+ * (onlyCreator, hết hạn, đủ goal, !claimed).
+ */
 async function web3Claim() {
   await submitWeb3Transaction('btnW3Claim', 'Giải ngân', c => c.claim());
 }

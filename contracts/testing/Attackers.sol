@@ -4,20 +4,20 @@ pragma solidity ^0.8.20;
 import "../Crowdfunding.sol";
 
 /**
- * @dev TEST-ONLY adversarial contracts for the Hardhat suite.
- *      These are NOT part of the production deployment surface.
+ * @dev CÁC HỢP ĐỒNG MÔ PHỎNG TẤN CÔNG CHỈ DÙNG ĐỂ KIỂM THỬ (Hardhat suite).
+ *      Tuyệt đối KHÔNG nằm trong phạm vi triển khai thực tế.
  */
 
-/// @notice Re-enters refund() from receive() — the nested call must be blocked
-///         by the nonReentrant guard on refund().
+/// @notice Gọi ngược lại refund() từ hàm receive() — lời gọi lồng nhau bắt buộc phải bị chặn
+///         bởi khóa nonReentrant trên hàm refund().
 contract ReentrancyAttacker {
     Crowdfunding public immutable campaign;
 
-    /// @notice Captured revert data from the re-entrant refund() call —
-    ///         proof that the nonReentrant guard blocked the nested call.
+    /// @notice Dữ liệu hoàn tác (revert data) thu được từ lời gọi refund() lồng nhau —
+    ///         bằng chứng khóa nonReentrant đã chặn đứng cuộc tấn công tái nhập.
     bytes public innerRevertData;
 
-    /// @param _campaign Target campaign. Send ETH to auto-pledge from this contract.
+    /// @param _campaign Chiến dịch mục tiêu. Nếu gửi kèm ETH lúc khởi tạo sẽ tự động gọi pledge().
     constructor(Crowdfunding _campaign) payable {
         campaign = _campaign;
         if (msg.value > 0) {
@@ -30,27 +30,26 @@ contract ReentrancyAttacker {
     }
 
     receive() external payable {
-        // Re-enters refund() but CONTAINS the revert with a low-level call so the
-        // outer (legitimate) refund can still complete. The captured revert data
-        // proves the nonReentrant guard rejected the nested call.
+        // Gọi lại refund() nhưng BỌC lỗi revert bằng low-level call để giao dịch refund()
+        // hợp lệ ở lớp ngoài vẫn hoàn tất được; dữ liệu revert thu lại chứng minh guard đã chặn.
         (, bytes memory data) =
             address(campaign).call(abi.encodeWithSelector(Crowdfunding.refund.selector));
         innerRevertData = data;
     }
 }
 
-/// @notice Forces ETH into a target address via constructor selfdestruct.
-/// @dev EIP-6780 preserves balance transfer even for older contracts. Only code,
-///      storage and account deletion require creation in the same transaction.
-///      This constructor example works on both pre- and post-Cancun EVMs.
+/// @notice Ép chuyển ETH vào địa chỉ đích thông qua lệnh selfdestruct ngay trong constructor.
+/// @dev EIP-6780 vẫn giữ cơ chế chuyển số dư sang đích ở cả hợp đồng cũ và mới; chỉ việc xóa code,
+///      storage và tài khoản mới đòi hỏi tạo và hủy trong cùng giao dịch.
+///      Ví dụ trong constructor này hoạt động trên cả EVM trước và sau nâng cấp Cancun.
 contract ForceEther {
     constructor(address payable target) payable {
         selfdestruct(target);
     }
 }
 
-/// @notice TEST-ONLY receiver for proving TransferFailed rollback and retry.
-/// @dev Deliberately permissionless controls; never use as a production wallet.
+/// @notice Hợp đồng nhận tiền CHỈ DÙNG KIỂM THỬ để chứng minh cơ chế rollback TransferFailed và thử lại (retry).
+/// @dev Cố tình mở quyền điều khiển để test bật/tắt nhận ETH; tuyệt đối không dùng làm ví thật.
 contract RejectingReceiver {
     bool public rejectEther = true;
 

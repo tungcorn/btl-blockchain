@@ -1,14 +1,14 @@
 /**
- * Layer 1 — Spec-based Mock Test Suite (18 cases)
- * Mirrors Crowdfunding.sol business logic in pure JS for fast, dependency-free
- * verification of rules and branches. Layer 2 (test/Crowdfunding.evm.test.js)
- * executes the REAL Crowdfunding.sol bytecode on Hardhat Network (real EVM).
- * Can be executed directly with: node test/Crowdfunding.test.js
+ * Tầng 1 — Bộ kiểm thử mô hình JavaScript theo đặc tả (18 ca)
+ * Mô phỏng logic nghiệp vụ của Crowdfunding.sol bằng JS thuần để kiểm tra nhanh
+ * các quy tắc và nhánh rẽ mà không phụ thuộc môi trường EVM.
+ * Tầng 2 (test/Crowdfunding.evm.test.js) thực thi bytecode Crowdfunding.sol thật trên Hardhat Network.
+ * Có thể chạy trực tiếp bằng lệnh: node test/Crowdfunding.test.js
  */
 
 const crypto = require('crypto');
 
-// Color helpers for terminal output
+// Bảng mã màu hỗ trợ in kết quả trên terminal
 const colors = {
   reset: '\x1b[0m',
   bright: '\x1b[1m',
@@ -32,14 +32,14 @@ class MockCrowdfunding {
 
     this.pledged = 0n;
     this.claimed = false;
-    this._reentrancyStatus = 1; // 1 = Unlocked, 2 = Locked
+    this._reentrancyStatus = 1; // 1 = Mở khóa, 2 = Đang khóa
     this.pledgedAmount = new Map();
     this.contributorCount = 0;
     this.events = [];
     this.contractBalance = 0n;
   }
 
-  // --- Modifiers ---
+  // --- Mô phỏng Modifier ---
   _nonReentrant(fn) {
     if (this._reentrancyStatus === 2) throw new Error('ReentrancyGuardTriggered');
     this._reentrancyStatus = 2;
@@ -54,7 +54,7 @@ class MockCrowdfunding {
     if (caller.toLowerCase() !== this.creator.toLowerCase()) throw new Error('Unauthorized');
   }
 
-  // --- Contract Methods ---
+  // --- Các phương thức hợp đồng ---
   pledge(sender, valueWei) {
     return this._nonReentrant(() => {
       const value = BigInt(valueWei);
@@ -87,7 +87,7 @@ class MockCrowdfunding {
       const balance = this.pledgedAmount.get(sender) || 0n;
       if (amount <= 0n || balance < amount) throw new Error('NothingToRefund');
 
-      // CEI Pattern: update state before external transfer
+      // Mẫu CEI: cập nhật trạng thái trước khi tương tác chuyển tiền ra ngoài
       this.pledged -= amount;
       this.contractBalance -= amount;
       const newBal = balance - amount;
@@ -103,7 +103,7 @@ class MockCrowdfunding {
         totalPledged: this.pledged
       });
 
-      // External interaction hook
+      // Điểm móc mô phỏng tương tác ngoài (callback)
       if (externalCallHook) {
         externalCallHook();
       }
@@ -143,9 +143,9 @@ class MockCrowdfunding {
       const balance = this.pledgedAmount.get(sender) || 0n;
       if (balance === 0n) throw new Error('NothingToRefund');
 
-      // CEI Pattern: zero out balance BEFORE transfer
+      // Mẫu CEI: đưa số dư ghi nhận về 0 TRƯỚC khi chuyển tiền
       this.pledgedAmount.set(sender, 0n);
-      this.pledged -= balance; // keep invariant: pledged == Σ pledgedAmount
+      this.pledged -= balance; // bảo toàn bất biến: pledged == Σ pledgedAmount
       this.contractBalance -= balance;
 
       this.events.push({
@@ -161,7 +161,7 @@ class MockCrowdfunding {
     });
   }
 
-  // --- Views ---
+  // --- Các hàm truy vấn (View) ---
   state() {
     if (this.claimed) return 'Claimed';
     if (this.currentTimestamp < this.endAt) {
@@ -176,14 +176,14 @@ class MockCrowdfunding {
     return this.endAt - this.currentTimestamp;
   }
 
-  // Fast forward helper for tests
+  // Hàm tua nhanh thời gian giả lập cho kiểm thử
   warpTime(newTimestamp) {
     this.currentTimestamp = newTimestamp;
   }
 }
 
 // ====================================================================
-//                          TEST RUNNER
+//                          TRÌNH CHẠY KIỂM THỬ
 // ====================================================================
 
 let passed = 0;
@@ -211,7 +211,7 @@ console.log(`\n${colors.bright}${colors.cyan}===================================
 console.log(`${colors.bright}${colors.cyan}  Crowdfunding Smart Contract - Automated Test Suite  ${colors.reset}`);
 console.log(`${colors.bright}${colors.cyan}====================================================${colors.reset}\n`);
 
-// 1. Initialization
+// 1. Khởi tạo chiến dịch
 console.log(`${colors.bright}[Group 1: Campaign Deployment & State]${colors.reset}`);
 it('Should initialize campaign with correct creator, goal, and Active state', () => {
   const c = new MockCrowdfunding('0xCreator', 10n * 10n ** 18n, 86400);
@@ -231,7 +231,7 @@ it('Should revert if target goal is zero', () => {
   assert(thrown, 'Should revert with GoalCannotBeZero');
 });
 
-// 2. Pledging & Unpledging
+// 2. Góp vốn & Rút sớm
 console.log(`\n${colors.bright}[Group 2: Pledging & Unpledging Logic]${colors.reset}`);
 it('Should accept pledges from multiple backers and track balances', () => {
   const c = new MockCrowdfunding('0xCreator', 5n * 10n ** 18n, 86400);
@@ -263,7 +263,7 @@ it('Should decrement contributorCount to 0 when all funds are unpledged', () => 
   assert(c.pledgedAmount.get('0xAlice') === 0n, 'Balance should be 0');
 });
 
-// 3. Success Path (Goal Reached)
+// 3. Kịch bản thành công (Đạt mục tiêu)
 console.log(`\n${colors.bright}[Group 3: Success Lifecycle (Goal Met)]${colors.reset}`);
 it('Should transition to Successful once deadline passed with goal met', () => {
   const c = new MockCrowdfunding('0xCreator', 5n * 10n ** 18n, 86400);
@@ -312,7 +312,7 @@ it('Should prevent refunds when campaign was successful (GoalAlreadyReached)', (
   assert(thrown, 'Refund must revert when goal was reached');
 });
 
-// 4. Failure Path (Goal Not Met)
+// 4. Kịch bản thất bại (Không đạt mục tiêu)
 console.log(`\n${colors.bright}[Group 4: Failure & Safe Refund Lifecycle]${colors.reset}`);
 it('Should transition to Failed when deadline passes without reaching goal', () => {
   const c = new MockCrowdfunding('0xCreator', 10n * 10n ** 18n, 86400);
@@ -362,7 +362,7 @@ it('Should prevent double refund (NothingToRefund)', () => {
   assert(thrown, 'Second refund must revert');
 });
 
-// 5. Security & Threat Modeling
+// 5. Bảo mật & Mô hình hóa mối đe dọa
 console.log(`\n${colors.bright}[Group 5: Security Audit & Reentrancy Resilience]${colors.reset}`);
 it('Should thwart Reentrancy Attack attempt via Reentrancy Guard', () => {
   const c = new MockCrowdfunding('0xCreator', 10n * 10n ** 18n, 86400);
@@ -371,7 +371,7 @@ it('Should thwart Reentrancy Attack attempt via Reentrancy Guard', () => {
 
   let reentrancyBlocked = false;
   try {
-    // Simulate malicious fallback that attempts to re-enter refund()
+    // Mô phỏng hàm dự phòng độc hại cố gọi ngược lại refund()
     c.refund('0xAttacker', () => {
       c.refund('0xAttacker');
     });
@@ -394,13 +394,13 @@ it('Should prevent pledge after campaign has ended', () => {
   assert(thrown, 'Late pledge must revert with CampaignEnded');
 });
 
-// Auditor Recommended Boundary Tests
+// Kiểm thử ranh giới thời gian & ngưỡng mục tiêu
 it('Should strictly enforce boundary at exact endAt second (block.timestamp == endAt)', () => {
   const c = new MockCrowdfunding('0xCreator', 10n * 10n ** 18n, 86400);
-  // Warp to exactly endAt
+  // Tua đồng hồ tới đúng mốc endAt
   c.warpTime(c.endAt);
 
-  // 1. Pledge must revert at exact endAt
+  // 1. Góp vốn phải bị chặn tại đúng giây endAt
   let pledgeBlocked = false;
   try {
     c.pledge('0xAlice', 1n * 10n ** 18n);
@@ -409,14 +409,14 @@ it('Should strictly enforce boundary at exact endAt second (block.timestamp == e
   }
   assert(pledgeBlocked, 'Pledge must revert at exact endAt second');
 
-  // 2. Settlement condition is satisfied (time check passes)
+  // 2. Điều kiện quyết toán đã mở (thỏa điều kiện hết hạn)
   assert(c.state() === 'Failed', 'State should be Failed at exact endAt since goal not met');
 });
 
 it('Should transition to Successful when pledged equals goal exactly (pledged == goal exact wei)', () => {
   const exactGoal = 10n * 10n ** 18n;
   const c = new MockCrowdfunding('0xCreator', exactGoal, 86400);
-  c.pledge('0xAlice', exactGoal); // Exactly 10.000000000000000000 ETH
+  c.pledge('0xAlice', exactGoal); // Đúng 10.000000000000000000 ETH tới từng wei
   c.warpTime(c.endAt);
 
   assert(c.pledged === exactGoal, 'Pledged must equal exact goal');
@@ -436,7 +436,7 @@ it('Should emit proper events with correct indexed arguments for tracking', () =
   assert(claimEvt && claimEvt.creator === '0xCreator' && claimEvt.totalAmount === 5n * 10n ** 18n, 'Claim event verification failed');
 });
 
-// Summary
+// Tổng kết kết quả kiểm thử
 console.log(`\n${colors.bright}${colors.cyan}----------------------------------------------------${colors.reset}`);
 console.log(`${colors.bright}Test Summary:${colors.reset} Passed: ${colors.green}${passed}${colors.reset} | Failed: ${failed > 0 ? colors.red + failed : colors.dim + '0'}${colors.reset}`);
 console.log(`${colors.bright}${colors.cyan}----------------------------------------------------${colors.reset}\n`);
