@@ -61,7 +61,7 @@ Mở sẵn đúng **4 tab** trong editor; toàn bộ các đoạn của bạn đ
 | Nhóm 1 (`Bảng 3.4`) | `1. Khởi tạo & Validation constructor` (`L37`) | Deploy hợp lệ, chặn `goal = 0`, `duration = 0` / `> 365 days`, `address(0)` $\rightarrow$ `msg.sender`. |
 | Nhóm 3 (`Bảng 3.5` - 3 ca chính) | `3. Vòng đời THÀNH CÔNG (claim)` (`L170`) | Ca 1: `endAt - 1` revert `CampaignActive`; Ca 2: người lạ revert `Unauthorized`; Ca 3: đúng giây `endAt` claim thành công; thêm ca `AlreadyClaimed` và oversubscribed `11 ETH`. |
 | Test hỏi sâu rollback | `TV2: claim lỗi rollback...` (`L377`) | `RejectingReceiver` chặn ETH $\rightarrow$ `TransferFailed()` rollback `claimed = false`, tiền vẫn còn; bật nhận lại ETH $\rightarrow$ retry thành công. |
-| Nhóm 7 Factory | `7. CrowdfundingFactory` (`L549`) | Kiểm tra `creator == alice`, phân trang `offset/limit`, test 101 chiến dịch để tách giới hạn `MAX_PAGE_SIZE = 100` khỏi tổng số chiến dịch, và tính độc lập số dư giữa 2 chiến dịch. |
+| Nhóm 7 Factory | `7. CrowdfundingFactory` (`L548`) | Kiểm tra `creator == alice`, phân trang `offset/limit`, test 101 chiến dịch để tách giới hạn `MAX_PAGE_SIZE = 100` khỏi tổng số chiến dịch, và tính độc lập số dư giữa 2 chiến dịch. |
 
 ### Tab 4 — Giao diện Sandbox & Web3 [`demo/app.js`](../demo/app.js)
 
