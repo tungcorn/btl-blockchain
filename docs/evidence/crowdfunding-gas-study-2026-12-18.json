@@ -1,0 +1,991 @@
+{
+  "recordedAt": "2026-12-18T16:25:22.500Z",
+  "environment": "In-process Hardhat; resets between replicates; unlocked test accounts. No public network or wallet extension.",
+  "node": "22.15.0",
+  "hardhat": "2.30.0",
+  "ethers": "6.17.0",
+  "compiler": {
+    "version": "0.8.20",
+    "optimizer": {
+      "enabled": true,
+      "runs": 200
+    },
+    "evmVersion": "paris"
+  },
+  "chainId": 31337,
+  "sourceSha256": "ead70ff0c1b338f9321f0e3ed7feb1d0deba688d02c97e3fff2869b768543c12",
+  "goalWei": "10000000000000000",
+  "durationSeconds": 600,
+  "runs": [
+    {
+      "rep": 1,
+      "campaigns": [
+        {
+          "label": "success",
+          "address": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+          "endAt": 1797611722,
+          "deploymentHash": "0x5bb8191822e838b258264e9f08937fa93a8a05af8b99187f450b353b62c073cc"
+        },
+        {
+          "label": "failure",
+          "address": "0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512",
+          "endAt": 1797611723,
+          "deploymentHash": "0x40865de5ff8e15d9e743c7596933656e3cbbe11a97b2f73028139426fdd5881a"
+        }
+      ],
+      "steps": [
+        {
+          "label": "success",
+          "action": "pledge",
+          "before": {
+            "aliceWei": "0",
+            "pledgedWei": "0",
+            "balanceWei": "0",
+            "claimed": false,
+            "state": 0,
+            "contributors": "0"
+          },
+          "after": {
+            "aliceWei": "3000000000000000",
+            "pledgedWei": "3000000000000000",
+            "balanceWei": "3000000000000000",
+            "claimed": false,
+            "state": 0,
+            "contributors": "1"
+          },
+          "status": 1,
+          "hash": "0xfbf34a0bf5586eb1f95da29ff6e9b8b10022c1acc30f47f5e5ba6625e102f527",
+          "block": 3,
+          "timestamp": 1797611124,
+          "gasUsed": 89863
+        },
+        {
+          "label": "success",
+          "action": "unpledge",
+          "before": {
+            "aliceWei": "3000000000000000",
+            "pledgedWei": "3000000000000000",
+            "balanceWei": "3000000000000000",
+            "claimed": false,
+            "state": 0,
+            "contributors": "1"
+          },
+          "after": {
+            "aliceWei": "2000000000000000",
+            "pledgedWei": "2000000000000000",
+            "balanceWei": "2000000000000000",
+            "claimed": false,
+            "state": 0,
+            "contributors": "1"
+          },
+          "status": 1,
+          "hash": "0xb1e35d5dc3308b6de0ee65a0688b4cd8ba218216648addd8381a92c7e25e3c23",
+          "block": 4,
+          "timestamp": 1797611125,
+          "gasUsed": 43290
+        },
+        {
+          "label": "success",
+          "action": "topup",
+          "before": {
+            "aliceWei": "2000000000000000",
+            "pledgedWei": "2000000000000000",
+            "balanceWei": "2000000000000000",
+            "claimed": false,
+            "state": 0,
+            "contributors": "1"
+          },
+          "after": {
+            "aliceWei": "10000000000000000",
+            "pledgedWei": "10000000000000000",
+            "balanceWei": "10000000000000000",
+            "claimed": false,
+            "state": 0,
+            "contributors": "1"
+          },
+          "status": 1,
+          "hash": "0xea6306adb26dce2a483cb145ee3c4bb03e652751d7bf7e05133879b91e25e011",
+          "block": 5,
+          "timestamp": 1797611126,
+          "gasUsed": 33463
+        },
+        {
+          "label": "failure",
+          "action": "pledge",
+          "before": {
+            "aliceWei": "0",
+            "pledgedWei": "0",
+            "balanceWei": "0",
+            "claimed": false,
+            "state": 0,
+            "contributors": "0"
+          },
+          "after": {
+            "aliceWei": "3000000000000000",
+            "pledgedWei": "3000000000000000",
+            "balanceWei": "3000000000000000",
+            "claimed": false,
+            "state": 0,
+            "contributors": "1"
+          },
+          "status": 1,
+          "hash": "0x1a9b90dd141eb12e79aa3787aa0868c7b779c37b91887c7dc24256b3955bbcbf",
+          "block": 6,
+          "timestamp": 1797611127,
+          "gasUsed": 89863
+        },
+        {
+          "label": "failure",
+          "action": "unpledge",
+          "before": {
+            "aliceWei": "3000000000000000",
+            "pledgedWei": "3000000000000000",
+            "balanceWei": "3000000000000000",
+            "claimed": false,
+            "state": 0,
+            "contributors": "1"
+          },
+          "after": {
+            "aliceWei": "2000000000000000",
+            "pledgedWei": "2000000000000000",
+            "balanceWei": "2000000000000000",
+            "claimed": false,
+            "state": 0,
+            "contributors": "1"
+          },
+          "status": 1,
+          "hash": "0x5bba3dc5415c06c1581d5e38d7b12f4db9a7099ca49f33cc6ff530559b717935",
+          "block": 7,
+          "timestamp": 1797611128,
+          "gasUsed": 43290
+        },
+        {
+          "label": "success",
+          "action": "claim",
+          "before": {
+            "aliceWei": "10000000000000000",
+            "pledgedWei": "10000000000000000",
+            "balanceWei": "10000000000000000",
+            "claimed": false,
+            "state": 0,
+            "contributors": "1"
+          },
+          "after": {
+            "aliceWei": "10000000000000000",
+            "pledgedWei": "10000000000000000",
+            "balanceWei": "0",
+            "claimed": true,
+            "state": 3,
+            "contributors": "1"
+          },
+          "status": 1,
+          "hash": "0x3c89c79f6d5380be8587eef1828b81e090d1db0de3bc93f0ad924d0080640792",
+          "block": 8,
+          "timestamp": 1797611722,
+          "gasUsed": 37591
+        },
+        {
+          "label": "failure",
+          "action": "refund",
+          "before": {
+            "aliceWei": "2000000000000000",
+            "pledgedWei": "2000000000000000",
+            "balanceWei": "2000000000000000",
+            "claimed": false,
+            "state": 0,
+            "contributors": "1"
+          },
+          "after": {
+            "aliceWei": "0",
+            "pledgedWei": "0",
+            "balanceWei": "0",
+            "claimed": false,
+            "state": 2,
+            "contributors": "1"
+          },
+          "status": 1,
+          "hash": "0x35353cdf383ba7a306e7889663866da9ebb889186d3cbd04f1d685cda410e496",
+          "block": 9,
+          "timestamp": 1797611723,
+          "gasUsed": 36404
+        }
+      ]
+    },
+    {
+      "rep": 2,
+      "campaigns": [
+        {
+          "label": "success",
+          "address": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+          "endAt": 1797611722,
+          "deploymentHash": "0x5bb8191822e838b258264e9f08937fa93a8a05af8b99187f450b353b62c073cc"
+        },
+        {
+          "label": "failure",
+          "address": "0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512",
+          "endAt": 1797611723,
+          "deploymentHash": "0x40865de5ff8e15d9e743c7596933656e3cbbe11a97b2f73028139426fdd5881a"
+        }
+      ],
+      "steps": [
+        {
+          "label": "success",
+          "action": "pledge",
+          "before": {
+            "aliceWei": "0",
+            "pledgedWei": "0",
+            "balanceWei": "0",
+            "claimed": false,
+            "state": 0,
+            "contributors": "0"
+          },
+          "after": {
+            "aliceWei": "3000000000000000",
+            "pledgedWei": "3000000000000000",
+            "balanceWei": "3000000000000000",
+            "claimed": false,
+            "state": 0,
+            "contributors": "1"
+          },
+          "status": 1,
+          "hash": "0xfbf34a0bf5586eb1f95da29ff6e9b8b10022c1acc30f47f5e5ba6625e102f527",
+          "block": 3,
+          "timestamp": 1797611124,
+          "gasUsed": 89863
+        },
+        {
+          "label": "success",
+          "action": "unpledge",
+          "before": {
+            "aliceWei": "3000000000000000",
+            "pledgedWei": "3000000000000000",
+            "balanceWei": "3000000000000000",
+            "claimed": false,
+            "state": 0,
+            "contributors": "1"
+          },
+          "after": {
+            "aliceWei": "2000000000000000",
+            "pledgedWei": "2000000000000000",
+            "balanceWei": "2000000000000000",
+            "claimed": false,
+            "state": 0,
+            "contributors": "1"
+          },
+          "status": 1,
+          "hash": "0xb1e35d5dc3308b6de0ee65a0688b4cd8ba218216648addd8381a92c7e25e3c23",
+          "block": 4,
+          "timestamp": 1797611125,
+          "gasUsed": 43290
+        },
+        {
+          "label": "success",
+          "action": "topup",
+          "before": {
+            "aliceWei": "2000000000000000",
+            "pledgedWei": "2000000000000000",
+            "balanceWei": "2000000000000000",
+            "claimed": false,
+            "state": 0,
+            "contributors": "1"
+          },
+          "after": {
+            "aliceWei": "10000000000000000",
+            "pledgedWei": "10000000000000000",
+            "balanceWei": "10000000000000000",
+            "claimed": false,
+            "state": 0,
+            "contributors": "1"
+          },
+          "status": 1,
+          "hash": "0xea6306adb26dce2a483cb145ee3c4bb03e652751d7bf7e05133879b91e25e011",
+          "block": 5,
+          "timestamp": 1797611126,
+          "gasUsed": 33463
+        },
+        {
+          "label": "failure",
+          "action": "pledge",
+          "before": {
+            "aliceWei": "0",
+            "pledgedWei": "0",
+            "balanceWei": "0",
+            "claimed": false,
+            "state": 0,
+            "contributors": "0"
+          },
+          "after": {
+            "aliceWei": "3000000000000000",
+            "pledgedWei": "3000000000000000",
+            "balanceWei": "3000000000000000",
+            "claimed": false,
+            "state": 0,
+            "contributors": "1"
+          },
+          "status": 1,
+          "hash": "0x1a9b90dd141eb12e79aa3787aa0868c7b779c37b91887c7dc24256b3955bbcbf",
+          "block": 6,
+          "timestamp": 1797611127,
+          "gasUsed": 89863
+        },
+        {
+          "label": "failure",
+          "action": "unpledge",
+          "before": {
+            "aliceWei": "3000000000000000",
+            "pledgedWei": "3000000000000000",
+            "balanceWei": "3000000000000000",
+            "claimed": false,
+            "state": 0,
+            "contributors": "1"
+          },
+          "after": {
+            "aliceWei": "2000000000000000",
+            "pledgedWei": "2000000000000000",
+            "balanceWei": "2000000000000000",
+            "claimed": false,
+            "state": 0,
+            "contributors": "1"
+          },
+          "status": 1,
+          "hash": "0x5bba3dc5415c06c1581d5e38d7b12f4db9a7099ca49f33cc6ff530559b717935",
+          "block": 7,
+          "timestamp": 1797611128,
+          "gasUsed": 43290
+        },
+        {
+          "label": "success",
+          "action": "claim",
+          "before": {
+            "aliceWei": "10000000000000000",
+            "pledgedWei": "10000000000000000",
+            "balanceWei": "10000000000000000",
+            "claimed": false,
+            "state": 0,
+            "contributors": "1"
+          },
+          "after": {
+            "aliceWei": "10000000000000000",
+            "pledgedWei": "10000000000000000",
+            "balanceWei": "0",
+            "claimed": true,
+            "state": 3,
+            "contributors": "1"
+          },
+          "status": 1,
+          "hash": "0x3c89c79f6d5380be8587eef1828b81e090d1db0de3bc93f0ad924d0080640792",
+          "block": 8,
+          "timestamp": 1797611722,
+          "gasUsed": 37591
+        },
+        {
+          "label": "failure",
+          "action": "refund",
+          "before": {
+            "aliceWei": "2000000000000000",
+            "pledgedWei": "2000000000000000",
+            "balanceWei": "2000000000000000",
+            "claimed": false,
+            "state": 0,
+            "contributors": "1"
+          },
+          "after": {
+            "aliceWei": "0",
+            "pledgedWei": "0",
+            "balanceWei": "0",
+            "claimed": false,
+            "state": 2,
+            "contributors": "1"
+          },
+          "status": 1,
+          "hash": "0x35353cdf383ba7a306e7889663866da9ebb889186d3cbd04f1d685cda410e496",
+          "block": 9,
+          "timestamp": 1797611723,
+          "gasUsed": 36404
+        }
+      ]
+    },
+    {
+      "rep": 3,
+      "campaigns": [
+        {
+          "label": "success",
+          "address": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+          "endAt": 1797611722,
+          "deploymentHash": "0x5bb8191822e838b258264e9f08937fa93a8a05af8b99187f450b353b62c073cc"
+        },
+        {
+          "label": "failure",
+          "address": "0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512",
+          "endAt": 1797611723,
+          "deploymentHash": "0x40865de5ff8e15d9e743c7596933656e3cbbe11a97b2f73028139426fdd5881a"
+        }
+      ],
+      "steps": [
+        {
+          "label": "success",
+          "action": "pledge",
+          "before": {
+            "aliceWei": "0",
+            "pledgedWei": "0",
+            "balanceWei": "0",
+            "claimed": false,
+            "state": 0,
+            "contributors": "0"
+          },
+          "after": {
+            "aliceWei": "3000000000000000",
+            "pledgedWei": "3000000000000000",
+            "balanceWei": "3000000000000000",
+            "claimed": false,
+            "state": 0,
+            "contributors": "1"
+          },
+          "status": 1,
+          "hash": "0xfbf34a0bf5586eb1f95da29ff6e9b8b10022c1acc30f47f5e5ba6625e102f527",
+          "block": 3,
+          "timestamp": 1797611124,
+          "gasUsed": 89863
+        },
+        {
+          "label": "success",
+          "action": "unpledge",
+          "before": {
+            "aliceWei": "3000000000000000",
+            "pledgedWei": "3000000000000000",
+            "balanceWei": "3000000000000000",
+            "claimed": false,
+            "state": 0,
+            "contributors": "1"
+          },
+          "after": {
+            "aliceWei": "2000000000000000",
+            "pledgedWei": "2000000000000000",
+            "balanceWei": "2000000000000000",
+            "claimed": false,
+            "state": 0,
+            "contributors": "1"
+          },
+          "status": 1,
+          "hash": "0xb1e35d5dc3308b6de0ee65a0688b4cd8ba218216648addd8381a92c7e25e3c23",
+          "block": 4,
+          "timestamp": 1797611125,
+          "gasUsed": 43290
+        },
+        {
+          "label": "success",
+          "action": "topup",
+          "before": {
+            "aliceWei": "2000000000000000",
+            "pledgedWei": "2000000000000000",
+            "balanceWei": "2000000000000000",
+            "claimed": false,
+            "state": 0,
+            "contributors": "1"
+          },
+          "after": {
+            "aliceWei": "10000000000000000",
+            "pledgedWei": "10000000000000000",
+            "balanceWei": "10000000000000000",
+            "claimed": false,
+            "state": 0,
+            "contributors": "1"
+          },
+          "status": 1,
+          "hash": "0xea6306adb26dce2a483cb145ee3c4bb03e652751d7bf7e05133879b91e25e011",
+          "block": 5,
+          "timestamp": 1797611126,
+          "gasUsed": 33463
+        },
+        {
+          "label": "failure",
+          "action": "pledge",
+          "before": {
+            "aliceWei": "0",
+            "pledgedWei": "0",
+            "balanceWei": "0",
+            "claimed": false,
+            "state": 0,
+            "contributors": "0"
+          },
+          "after": {
+            "aliceWei": "3000000000000000",
+            "pledgedWei": "3000000000000000",
+            "balanceWei": "3000000000000000",
+            "claimed": false,
+            "state": 0,
+            "contributors": "1"
+          },
+          "status": 1,
+          "hash": "0x1a9b90dd141eb12e79aa3787aa0868c7b779c37b91887c7dc24256b3955bbcbf",
+          "block": 6,
+          "timestamp": 1797611127,
+          "gasUsed": 89863
+        },
+        {
+          "label": "failure",
+          "action": "unpledge",
+          "before": {
+            "aliceWei": "3000000000000000",
+            "pledgedWei": "3000000000000000",
+            "balanceWei": "3000000000000000",
+            "claimed": false,
+            "state": 0,
+            "contributors": "1"
+          },
+          "after": {
+            "aliceWei": "2000000000000000",
+            "pledgedWei": "2000000000000000",
+            "balanceWei": "2000000000000000",
+            "claimed": false,
+            "state": 0,
+            "contributors": "1"
+          },
+          "status": 1,
+          "hash": "0x5bba3dc5415c06c1581d5e38d7b12f4db9a7099ca49f33cc6ff530559b717935",
+          "block": 7,
+          "timestamp": 1797611128,
+          "gasUsed": 43290
+        },
+        {
+          "label": "success",
+          "action": "claim",
+          "before": {
+            "aliceWei": "10000000000000000",
+            "pledgedWei": "10000000000000000",
+            "balanceWei": "10000000000000000",
+            "claimed": false,
+            "state": 0,
+            "contributors": "1"
+          },
+          "after": {
+            "aliceWei": "10000000000000000",
+            "pledgedWei": "10000000000000000",
+            "balanceWei": "0",
+            "claimed": true,
+            "state": 3,
+            "contributors": "1"
+          },
+          "status": 1,
+          "hash": "0x3c89c79f6d5380be8587eef1828b81e090d1db0de3bc93f0ad924d0080640792",
+          "block": 8,
+          "timestamp": 1797611722,
+          "gasUsed": 37591
+        },
+        {
+          "label": "failure",
+          "action": "refund",
+          "before": {
+            "aliceWei": "2000000000000000",
+            "pledgedWei": "2000000000000000",
+            "balanceWei": "2000000000000000",
+            "claimed": false,
+            "state": 0,
+            "contributors": "1"
+          },
+          "after": {
+            "aliceWei": "0",
+            "pledgedWei": "0",
+            "balanceWei": "0",
+            "claimed": false,
+            "state": 2,
+            "contributors": "1"
+          },
+          "status": 1,
+          "hash": "0x35353cdf383ba7a306e7889663866da9ebb889186d3cbd04f1d685cda410e496",
+          "block": 9,
+          "timestamp": 1797611723,
+          "gasUsed": 36404
+        }
+      ]
+    },
+    {
+      "rep": 4,
+      "campaigns": [
+        {
+          "label": "success",
+          "address": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+          "endAt": 1797611722,
+          "deploymentHash": "0x5bb8191822e838b258264e9f08937fa93a8a05af8b99187f450b353b62c073cc"
+        },
+        {
+          "label": "failure",
+          "address": "0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512",
+          "endAt": 1797611723,
+          "deploymentHash": "0x40865de5ff8e15d9e743c7596933656e3cbbe11a97b2f73028139426fdd5881a"
+        }
+      ],
+      "steps": [
+        {
+          "label": "success",
+          "action": "pledge",
+          "before": {
+            "aliceWei": "0",
+            "pledgedWei": "0",
+            "balanceWei": "0",
+            "claimed": false,
+            "state": 0,
+            "contributors": "0"
+          },
+          "after": {
+            "aliceWei": "3000000000000000",
+            "pledgedWei": "3000000000000000",
+            "balanceWei": "3000000000000000",
+            "claimed": false,
+            "state": 0,
+            "contributors": "1"
+          },
+          "status": 1,
+          "hash": "0xfbf34a0bf5586eb1f95da29ff6e9b8b10022c1acc30f47f5e5ba6625e102f527",
+          "block": 3,
+          "timestamp": 1797611124,
+          "gasUsed": 89863
+        },
+        {
+          "label": "success",
+          "action": "unpledge",
+          "before": {
+            "aliceWei": "3000000000000000",
+            "pledgedWei": "3000000000000000",
+            "balanceWei": "3000000000000000",
+            "claimed": false,
+            "state": 0,
+            "contributors": "1"
+          },
+          "after": {
+            "aliceWei": "2000000000000000",
+            "pledgedWei": "2000000000000000",
+            "balanceWei": "2000000000000000",
+            "claimed": false,
+            "state": 0,
+            "contributors": "1"
+          },
+          "status": 1,
+          "hash": "0xb1e35d5dc3308b6de0ee65a0688b4cd8ba218216648addd8381a92c7e25e3c23",
+          "block": 4,
+          "timestamp": 1797611125,
+          "gasUsed": 43290
+        },
+        {
+          "label": "success",
+          "action": "topup",
+          "before": {
+            "aliceWei": "2000000000000000",
+            "pledgedWei": "2000000000000000",
+            "balanceWei": "2000000000000000",
+            "claimed": false,
+            "state": 0,
+            "contributors": "1"
+          },
+          "after": {
+            "aliceWei": "10000000000000000",
+            "pledgedWei": "10000000000000000",
+            "balanceWei": "10000000000000000",
+            "claimed": false,
+            "state": 0,
+            "contributors": "1"
+          },
+          "status": 1,
+          "hash": "0xea6306adb26dce2a483cb145ee3c4bb03e652751d7bf7e05133879b91e25e011",
+          "block": 5,
+          "timestamp": 1797611126,
+          "gasUsed": 33463
+        },
+        {
+          "label": "failure",
+          "action": "pledge",
+          "before": {
+            "aliceWei": "0",
+            "pledgedWei": "0",
+            "balanceWei": "0",
+            "claimed": false,
+            "state": 0,
+            "contributors": "0"
+          },
+          "after": {
+            "aliceWei": "3000000000000000",
+            "pledgedWei": "3000000000000000",
+            "balanceWei": "3000000000000000",
+            "claimed": false,
+            "state": 0,
+            "contributors": "1"
+          },
+          "status": 1,
+          "hash": "0x1a9b90dd141eb12e79aa3787aa0868c7b779c37b91887c7dc24256b3955bbcbf",
+          "block": 6,
+          "timestamp": 1797611127,
+          "gasUsed": 89863
+        },
+        {
+          "label": "failure",
+          "action": "unpledge",
+          "before": {
+            "aliceWei": "3000000000000000",
+            "pledgedWei": "3000000000000000",
+            "balanceWei": "3000000000000000",
+            "claimed": false,
+            "state": 0,
+            "contributors": "1"
+          },
+          "after": {
+            "aliceWei": "2000000000000000",
+            "pledgedWei": "2000000000000000",
+            "balanceWei": "2000000000000000",
+            "claimed": false,
+            "state": 0,
+            "contributors": "1"
+          },
+          "status": 1,
+          "hash": "0x5bba3dc5415c06c1581d5e38d7b12f4db9a7099ca49f33cc6ff530559b717935",
+          "block": 7,
+          "timestamp": 1797611128,
+          "gasUsed": 43290
+        },
+        {
+          "label": "success",
+          "action": "claim",
+          "before": {
+            "aliceWei": "10000000000000000",
+            "pledgedWei": "10000000000000000",
+            "balanceWei": "10000000000000000",
+            "claimed": false,
+            "state": 0,
+            "contributors": "1"
+          },
+          "after": {
+            "aliceWei": "10000000000000000",
+            "pledgedWei": "10000000000000000",
+            "balanceWei": "0",
+            "claimed": true,
+            "state": 3,
+            "contributors": "1"
+          },
+          "status": 1,
+          "hash": "0x3c89c79f6d5380be8587eef1828b81e090d1db0de3bc93f0ad924d0080640792",
+          "block": 8,
+          "timestamp": 1797611722,
+          "gasUsed": 37591
+        },
+        {
+          "label": "failure",
+          "action": "refund",
+          "before": {
+            "aliceWei": "2000000000000000",
+            "pledgedWei": "2000000000000000",
+            "balanceWei": "2000000000000000",
+            "claimed": false,
+            "state": 0,
+            "contributors": "1"
+          },
+          "after": {
+            "aliceWei": "0",
+            "pledgedWei": "0",
+            "balanceWei": "0",
+            "claimed": false,
+            "state": 2,
+            "contributors": "1"
+          },
+          "status": 1,
+          "hash": "0x35353cdf383ba7a306e7889663866da9ebb889186d3cbd04f1d685cda410e496",
+          "block": 9,
+          "timestamp": 1797611723,
+          "gasUsed": 36404
+        }
+      ]
+    },
+    {
+      "rep": 5,
+      "campaigns": [
+        {
+          "label": "success",
+          "address": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+          "endAt": 1797611722,
+          "deploymentHash": "0x5bb8191822e838b258264e9f08937fa93a8a05af8b99187f450b353b62c073cc"
+        },
+        {
+          "label": "failure",
+          "address": "0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512",
+          "endAt": 1797611723,
+          "deploymentHash": "0x40865de5ff8e15d9e743c7596933656e3cbbe11a97b2f73028139426fdd5881a"
+        }
+      ],
+      "steps": [
+        {
+          "label": "success",
+          "action": "pledge",
+          "before": {
+            "aliceWei": "0",
+            "pledgedWei": "0",
+            "balanceWei": "0",
+            "claimed": false,
+            "state": 0,
+            "contributors": "0"
+          },
+          "after": {
+            "aliceWei": "3000000000000000",
+            "pledgedWei": "3000000000000000",
+            "balanceWei": "3000000000000000",
+            "claimed": false,
+            "state": 0,
+            "contributors": "1"
+          },
+          "status": 1,
+          "hash": "0xfbf34a0bf5586eb1f95da29ff6e9b8b10022c1acc30f47f5e5ba6625e102f527",
+          "block": 3,
+          "timestamp": 1797611124,
+          "gasUsed": 89863
+        },
+        {
+          "label": "success",
+          "action": "unpledge",
+          "before": {
+            "aliceWei": "3000000000000000",
+            "pledgedWei": "3000000000000000",
+            "balanceWei": "3000000000000000",
+            "claimed": false,
+            "state": 0,
+            "contributors": "1"
+          },
+          "after": {
+            "aliceWei": "2000000000000000",
+            "pledgedWei": "2000000000000000",
+            "balanceWei": "2000000000000000",
+            "claimed": false,
+            "state": 0,
+            "contributors": "1"
+          },
+          "status": 1,
+          "hash": "0xb1e35d5dc3308b6de0ee65a0688b4cd8ba218216648addd8381a92c7e25e3c23",
+          "block": 4,
+          "timestamp": 1797611125,
+          "gasUsed": 43290
+        },
+        {
+          "label": "success",
+          "action": "topup",
+          "before": {
+            "aliceWei": "2000000000000000",
+            "pledgedWei": "2000000000000000",
+            "balanceWei": "2000000000000000",
+            "claimed": false,
+            "state": 0,
+            "contributors": "1"
+          },
+          "after": {
+            "aliceWei": "10000000000000000",
+            "pledgedWei": "10000000000000000",
+            "balanceWei": "10000000000000000",
+            "claimed": false,
+            "state": 0,
+            "contributors": "1"
+          },
+          "status": 1,
+          "hash": "0xea6306adb26dce2a483cb145ee3c4bb03e652751d7bf7e05133879b91e25e011",
+          "block": 5,
+          "timestamp": 1797611126,
+          "gasUsed": 33463
+        },
+        {
+          "label": "failure",
+          "action": "pledge",
+          "before": {
+            "aliceWei": "0",
+            "pledgedWei": "0",
+            "balanceWei": "0",
+            "claimed": false,
+            "state": 0,
+            "contributors": "0"
+          },
+          "after": {
+            "aliceWei": "3000000000000000",
+            "pledgedWei": "3000000000000000",
+            "balanceWei": "3000000000000000",
+            "claimed": false,
+            "state": 0,
+            "contributors": "1"
+          },
+          "status": 1,
+          "hash": "0x1a9b90dd141eb12e79aa3787aa0868c7b779c37b91887c7dc24256b3955bbcbf",
+          "block": 6,
+          "timestamp": 1797611127,
+          "gasUsed": 89863
+        },
+        {
+          "label": "failure",
+          "action": "unpledge",
+          "before": {
+            "aliceWei": "3000000000000000",
+            "pledgedWei": "3000000000000000",
+            "balanceWei": "3000000000000000",
+            "claimed": false,
+            "state": 0,
+            "contributors": "1"
+          },
+          "after": {
+            "aliceWei": "2000000000000000",
+            "pledgedWei": "2000000000000000",
+            "balanceWei": "2000000000000000",
+            "claimed": false,
+            "state": 0,
+            "contributors": "1"
+          },
+          "status": 1,
+          "hash": "0x5bba3dc5415c06c1581d5e38d7b12f4db9a7099ca49f33cc6ff530559b717935",
+          "block": 7,
+          "timestamp": 1797611128,
+          "gasUsed": 43290
+        },
+        {
+          "label": "success",
+          "action": "claim",
+          "before": {
+            "aliceWei": "10000000000000000",
+            "pledgedWei": "10000000000000000",
+            "balanceWei": "10000000000000000",
+            "claimed": false,
+            "state": 0,
+            "contributors": "1"
+          },
+          "after": {
+            "aliceWei": "10000000000000000",
+            "pledgedWei": "10000000000000000",
+            "balanceWei": "0",
+            "claimed": true,
+            "state": 3,
+            "contributors": "1"
+          },
+          "status": 1,
+          "hash": "0x3c89c79f6d5380be8587eef1828b81e090d1db0de3bc93f0ad924d0080640792",
+          "block": 8,
+          "timestamp": 1797611722,
+          "gasUsed": 37591
+        },
+        {
+          "label": "failure",
+          "action": "refund",
+          "before": {
+            "aliceWei": "2000000000000000",
+            "pledgedWei": "2000000000000000",
+            "balanceWei": "2000000000000000",
+            "claimed": false,
+            "state": 0,
+            "contributors": "1"
+          },
+          "after": {
+            "aliceWei": "0",
+            "pledgedWei": "0",
+            "balanceWei": "0",
+            "claimed": false,
+            "state": 2,
+            "contributors": "1"
+          },
+          "status": 1,
+          "hash": "0x35353cdf383ba7a306e7889663866da9ebb889186d3cbd04f1d685cda410e496",
+          "block": 9,
+          "timestamp": 1797611723,
+          "gasUsed": 36404
+        }
+      ]
+    }
+  ]
+}
